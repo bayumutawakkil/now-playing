@@ -6,6 +6,32 @@ const TMDB_BEARER = process.env.TMDB_ACCESS_TOKEN_KEY || process.env.VITE_TMDB_A
 const RAWG_KEY = process.env.RAWG_API || process.env.VITE_RAWG_API_KEY || process.env.NEXT_PUBLIC_RAWG_API_KEY;
 const GOOGLE_BOOK_KEY = process.env.GOOGLE_BOOK_API;
 
+// Pemetaan ID genre TMDB standar (Movie & TV)
+const TMDB_GENRE_MAP = {
+  28: 'Action',
+  12: 'Adventure',
+  16: 'Animation',
+  35: 'Comedy',
+  80: 'Crime',
+  99: 'Documentary',
+  18: 'Drama',
+  10751: 'Family',
+  14: 'Fantasy',
+  36: 'History',
+  27: 'Horror',
+  10402: 'Music',
+  9648: 'Mystery',
+  10749: 'Romance',
+  878: 'Sci-Fi',
+  10770: 'TV Movie',
+  53: 'Thriller',
+  10752: 'War',
+  37: 'Western',
+  10759: 'Action & Adventure',
+  10762: 'Kids',
+  10765: 'Sci-Fi & Fantasy',
+};
+
 /**
  * 1. TMDB (Film & TV Show)
  * Header Authorization: Bearer <key>
@@ -44,6 +70,9 @@ export async function searchMovieOrTV(query) {
           ? `https://image.tmdb.org/t/p/w500${item.poster_path}`
           : `https://placehold.co/500x750?text=${encodeURIComponent(title || 'No Cover')}`;
 
+        const firstGenreId = Array.isArray(item.genre_ids) ? item.genre_ids[0] : null;
+        const genre = firstGenreId ? (TMDB_GENRE_MAP[firstGenreId] || null) : null;
+
         return {
           id: String(item.id),
           external_id: String(item.id),
@@ -54,6 +83,7 @@ export async function searchMovieOrTV(query) {
           totalLength: null, // Episode/durasi detail perlu request terpisah, default null
           progressType: isMovie ? 'percentage' : 'episodes',
           description: item.overview || 'Tidak ada deskripsi.',
+          genre,
         };
       });
   } catch (error) {
@@ -92,6 +122,7 @@ export async function searchAnime(query) {
               }
             }
             episodes
+            genres
             description
             averageScore
             seasonYear
@@ -136,6 +167,7 @@ export async function searchAnime(query) {
         totalLength: item.episodes || null,
         progressType: 'episodes',
         description: item.description?.replace(/<[^>]*>?/gm, '') || 'Tidak ada deskripsi.',
+        genre: Array.isArray(item.genres) && item.genres.length > 0 ? item.genres[0] : null,
         score: item.averageScore ? (item.averageScore / 10).toFixed(1) : null,
         year: item.seasonYear || null
       };
@@ -180,6 +212,7 @@ export async function searchGame(query) {
         totalLength: null,
         progressType: 'percentage',
         description: 'Detail game dapat dilihat lebih lanjut.',
+        genre: Array.isArray(item.genres) && item.genres.length > 0 ? item.genres[0].name : null,
         score: item.rating ? item.rating.toFixed(1) : null,
         year: item.released ? item.released.substring(0,4) : null
       };
@@ -238,6 +271,7 @@ export async function searchBooks(query) {
         totalLength: info.pageCount || null,
         progressType: 'pages',
         description: info.description || 'Tidak ada deskripsi.',
+        genre: Array.isArray(info.categories) && info.categories.length > 0 ? info.categories[0] : null,
         year: info.publishedDate ? info.publishedDate.substring(0,4) : null
       };
     });
@@ -279,6 +313,10 @@ export async function searchComics(query) {
       const filename = coverRel?.attributes?.fileName;
       const coverUrl = filename ? `https://uploads.mangadex.org/covers/${item.id}/${filename}` : `https://placehold.co/400x600?text=${encodeURIComponent(title)}`;
       const desc = attributes.description?.en || 'Tidak ada deskripsi.';
+      const genreTag = Array.isArray(attributes.tags)
+        ? attributes.tags.find((t) => t.attributes?.group === 'genre')
+        : null;
+      const genre = genreTag?.attributes?.name?.en || null;
 
       return {
         id: item.id,
@@ -290,6 +328,7 @@ export async function searchComics(query) {
         totalLength: null, // MangaDex rarely provides total chapters for ongoing
         progressType: 'chapters',
         description: desc,
+        genre,
         year: attributes.year || null
       };
     });

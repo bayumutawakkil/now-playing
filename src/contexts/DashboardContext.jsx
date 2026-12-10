@@ -24,7 +24,8 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
     totalVolume: { episodes: 0, pages: 0, chapters: 0 }, averageRating: 0
   });
 
-  const [dailyUnits, setDailyUnits] = useState(5);
+  const [dailyUnits, setDailyUnits] = useState(0);
+  const [sessionLogs, setSessionLogs] = useState([]);
   const [consumptionVolumeWeekly, setConsumptionVolumeWeekly] = useState([]);
   const [mediaDistribution, setMediaDistribution] = useState([]);
 
@@ -32,7 +33,7 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
     const wrapped = calculateWrappedData(currentItems);
     if (wrapped) setWrappedData(wrapped);
     const distribution = calculateMediaDistribution(currentItems);
-    if (distribution && distribution.length > 0) setMediaDistribution(distribution);
+    setMediaDistribution(distribution || []);
   }, []);
 
   useEffect(() => {
@@ -49,23 +50,26 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
         const enhancedData = (data || []).map(item => ({
           ...item,
           units_completed: item.units_completed || 0,
-          genre: item.genre || (item.type === 'game' ? 'RPG' : item.type === 'anime' ? 'Shounen' : 'Action')
+          time_invested: item.time_invested || 0,
+          genre: item.genre || null
         }));
         setItems(enhancedData);
         updateWrappedData(enhancedData);
       }
       setLoading(false);
 
-      const sevenDaysAgo = new Date();
-      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      const sixtyDaysAgo = new Date();
+      sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
       
       const { data: logsData, error: logsError } = await supabase
         .from('session_logs')
         .select('*')
-        .gte('created_at', sevenDaysAgo.toISOString())
+        .gte('created_at', sixtyDaysAgo.toISOString())
         .order('created_at', { ascending: true });
 
       if (!logsError && logsData) {
+        setSessionLogs(logsData);
+
         const todayStr = new Date().toDateString();
         let todayUnits = 0;
         const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
@@ -91,6 +95,9 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
         
         setDailyUnits(todayUnits);
         setConsumptionVolumeWeekly(chartData.map(({name, units}) => ({name, units})));
+      } else {
+        setSessionLogs([]);
+        setDailyUnits(0);
       }
     };
 
@@ -104,7 +111,12 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
 
   const handleAddSuccess = async () => {
     const { data } = await supabase.from('media_items').select('*').order('created_at', { ascending: false });
-    const enhancedData = (data || []).map(item => ({ ...item, units_completed: item.units_completed || 0, genre: item.genre || 'Action' }));
+    const enhancedData = (data || []).map(item => ({
+      ...item,
+      units_completed: item.units_completed || 0,
+      time_invested: item.time_invested || 0,
+      genre: item.genre || null
+    }));
     setItems(enhancedData);
     updateWrappedData(enhancedData);
     if (showToast) showToast('Media berhasil ditambahkan!', 'success');
@@ -137,7 +149,7 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
     }
 
     try {
-      const mockGenre = rec.type === 'game' ? 'RPG' : rec.type === 'anime' ? 'Shounen' : 'Action';
+      const resolvedGenre = rec.genre || null;
       const coverUrl = rec.cover_url || rec.coverUrl || '';
       const fullPayload = {
         user_id: user.id,
@@ -150,7 +162,7 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
         cover_url: coverUrl,
         units_completed: 0,
         time_invested: 0,
-        genre: mockGenre,
+        genre: resolvedGenre,
         ...(initialStatus === 'completed' ? { end_date: new Date().toISOString() } : {}),
       };
       
@@ -179,7 +191,8 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
       const fetchedData = (data || []).map((item) => ({
         ...item,
         units_completed: item.units_completed || 0,
-        genre: item.genre || (item.type === 'game' ? 'RPG' : item.type === 'anime' ? 'Shounen' : 'Action'),
+        time_invested: item.time_invested || 0,
+        genre: item.genre || null,
       }));
 
       const existsInFetched =
@@ -222,7 +235,11 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
           try {
             const { error } = await supabase.from('media_items').delete().eq('id', id);
             if (error) throw error;
-            setItems(items.filter(item => item.id !== id));
+            setItems((prevItems) => {
+              const nextItems = prevItems.filter(item => item.id !== id);
+              updateWrappedData(nextItems);
+              return nextItems;
+            });
             if (showToast) showToast('Item berhasil dihapus', 'success');
           } catch (err) {
             console.error('Error deleting item:', err);
@@ -280,10 +297,23 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
       const { error } = await supabase.from('media_items').update({ units_completed: newUnits }).eq('id', id);
       if (error) throw error;
 
+      const nowIso = new Date().toISOString();
       const logResult = await supabase.from('session_logs').insert([{
-        user_id: user.id, media_id: id, units_added: incrementValue
+        user_id: user.id, media_id: id, units_added: incrementValue, time_added_seconds: 0
       }]);
       if (logResult.error) throw logResult.error;
+
+      setSessionLogs(prev => [
+        ...prev,
+        {
+          id: `local-${Date.now()}`,
+          user_id: user.id,
+          media_id: id,
+          units_added: incrementValue,
+          time_added_seconds: 0,
+          created_at: nowIso,
+        },
+      ]);
 
       setDailyUnits(prev => prev + incrementValue);
       
@@ -291,6 +321,7 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
       const todayName = days[new Date().getDay()];
 
       setConsumptionVolumeWeekly(prev => {
+        if (!prev.length) return prev;
         const newChart = prev.map(c => ({ ...c }));
         const todayEntry = newChart.find(c => c.name === todayName);
         if (todayEntry) todayEntry.units += incrementValue;
@@ -310,40 +341,38 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
   };
 
   const handleAddSessionTime = async (activeSessionMedia, seconds) => {
-    if (!activeSessionMedia) return;
+    if (!activeSessionMedia || seconds <= 0) return;
     
     try {
-      const unitsAdded = seconds * 0.1;
       const timeAddedHours = seconds / 3600;
       const newTotalTime = (activeSessionMedia.time_invested || 0) + timeAddedHours;
-      const newUnits = (activeSessionMedia.units_completed || 0) + unitsAdded;
+      const nowIso = new Date().toISOString();
 
       const { error } = await supabase.from('media_items').update({ 
-        time_invested: newTotalTime, units_completed: newUnits
+        time_invested: newTotalTime
       }).eq('id', activeSessionMedia.id);
       if (error) throw error;
 
       const logResult = await supabase.from('session_logs').insert([{
-        user_id: user.id, media_id: activeSessionMedia.id, units_added: unitsAdded, time_added_seconds: seconds
+        user_id: user.id, media_id: activeSessionMedia.id, units_added: 0, time_added_seconds: seconds
       }]);
       if (logResult.error) throw logResult.error;
 
-      setDailyUnits(prev => prev + unitsAdded);
-      
-      const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-      const todayName = days[new Date().getDay()];
-
-      setConsumptionVolumeWeekly(prev => {
-        const newChart = prev.map(c => ({ ...c }));
-        const todayEntry = newChart.find(c => c.name === todayName);
-        if (todayEntry) todayEntry.units += unitsAdded;
-        else newChart[newChart.length - 1].units += unitsAdded;
-        return newChart;
-      });
+      setSessionLogs(prev => [
+        ...prev,
+        {
+          id: `local-${Date.now()}`,
+          user_id: user.id,
+          media_id: activeSessionMedia.id,
+          units_added: 0,
+          time_added_seconds: seconds,
+          created_at: nowIso,
+        },
+      ]);
 
       setItems(prevItems => {
         const newItems = prevItems.map(item => 
-          item.id === activeSessionMedia.id ? { ...item, units_completed: newUnits, time_invested: newTotalTime } : item
+          item.id === activeSessionMedia.id ? { ...item, time_invested: newTotalTime } : item
         );
         updateWrappedData(newItems);
         return newItems;
@@ -355,7 +384,11 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
   };
 
   const handleArchiveSuccess = (updatedItem) => {
-    setItems(items.map(item => item.id === updatedItem.id ? updatedItem : item));
+    setItems((prevItems) => {
+      const nextItems = prevItems.map(item => item.id === updatedItem.id ? updatedItem : item);
+      updateWrappedData(nextItems);
+      return nextItems;
+    });
   };
 
   const activeItems = items.filter(item => item.status === 'playing' || item.status === 'backlog');
@@ -369,6 +402,7 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
     loading,
     wrappedData,
     dailyUnits,
+    sessionLogs,
     consumptionVolumeWeekly,
     mediaDistribution,
     

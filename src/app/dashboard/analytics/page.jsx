@@ -4,13 +4,14 @@ import LifestyleAnalyticsTab from '@/components/dashboard/LifestyleAnalyticsTab'
 import { useDashboard } from '@/contexts/DashboardContext';
 
 export default function AnalyticsPage() {
-  const { 
-    dailyUnits,
+  const {
+    user,
+    items,
+    sessionLogs,
     mediaDistribution,
-    consumptionVolumeWeekly,
     wrappedData,
     showToast,
-    loading
+    loading,
   } = useDashboard();
 
   if (loading) {
@@ -23,11 +24,12 @@ export default function AnalyticsPage() {
 
   return (
     <div className="animate-fade-in">
-      <LifestyleAnalyticsTab 
-        dailyUnits={dailyUnits}
-        dailyTarget={20}
+      <LifestyleAnalyticsTab
+        key={user?.id || 'default'}
+        userId={user?.id}
+        items={items}
+        sessionLogs={sessionLogs}
         mediaDistribution={mediaDistribution}
-        consumptionVolumeWeekly={consumptionVolumeWeekly}
         wrappedData={wrappedData}
         showToast={showToast}
       />

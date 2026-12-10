@@ -79,7 +79,7 @@ export default function AddMediaForm({ user, items, onClose, onAddSuccess, showT
     }
 
     try {
-      const mockGenre = type === 'game' ? 'RPG' : type === 'anime' ? 'Shounen' : 'Action';
+      const resolvedGenre = selectedMedia?.genre || null;
 
       const fullPayload = {
         user_id: user.id,
@@ -92,7 +92,7 @@ export default function AddMediaForm({ user, items, onClose, onAddSuccess, showT
         cover_url: coverUrl,
         units_completed: 0,
         time_invested: 0,
-        genre: mockGenre,
+        genre: resolvedGenre,
       };
 
       let { error } = await supabase.from('media_items').insert([fullPayload]);
