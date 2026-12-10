@@ -9,8 +9,12 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-0F172A?style=for-the-badge&logo=tailwind-css&logoColor=38BDF8)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-Auth_%26_PostgreSQL-181818?style=for-the-badge&logo=supabase&logoColor=3ECF8E)](https://supabase.com/)
 [![Playwright](https://img.shields.io/badge/Playwright-E2E_Tested-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](https://playwright.dev/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
-[Features](#features) · [Tech Stack](#tech-stack) · [Project Structure](#project-structure) · [Getting Started](#getting-started) · [Environment Variables](#environment-variables) · [Database Setup](#database-setup-and-schema-notes) · [Documentation](#documentation)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-nowplaying--capstone.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://nowplaying-capstone.vercel.app)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fbayumutawakkil%2Fnow-playing&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,TMDB_ACCESS_TOKEN_KEY,RAWG_API)
+
+[Features](#features) · [Tech Stack](#tech-stack) · [Project Structure](#project-structure) · [Getting Started](#getting-started) · [Environment Variables](#environment-variables) · [Database Setup](#database-setup-and-schema-notes) · [Documentation](#documentation) · [License](#license)
 
 </div>
 
@@ -47,7 +51,9 @@ src/
   services/            Server Actions for media search and recommendations
   utils/               Analytics helpers and Supabase browser/server clients
 supabase/
-  schema.sql           Initial SQL schema for tables and RLS policies
+  schema.sql           Initial SQL schema for core tables and RLS policies
+  migrations/          Incremental SQL migrations (franchise tracker & full schema alignment)
+scripts/               Supabase migration runner and franchise catalog sync scripts
 tests/                 Playwright end-to-end test suite
 public/                Static assets served directly
 docs/                  Application architecture and API documentation
@@ -65,15 +71,15 @@ The `src/app` directory defines application routes by folder structure, includin
 - API credentials for the external metadata providers you plan to use: **TMDB** and **RAWG** (a Google Books API key is optional; AniList and MangaDex are queried without an API key in the current codebase)
 
 > [!NOTE]
-> This repository does not include Docker configurations, Supabase CLI migrations, a migration runner, or seed scripts. Database setup is performed directly inside your Supabase project's SQL Editor.
+> Initial table provisioning (`supabase/schema.sql`) is run in the Supabase SQL Editor, followed by the SQL migrations in `supabase/migrations/` (either manually in the SQL Editor or automatically via `npm run db:migrate`).
 
 ### Local Installation
 
 1. **Clone the repository and enter the project directory:**
 
    ```bash
-   git clone https://github.com/bayumutawakkil/capstone.git
-   cd capstone
+   git clone https://github.com/bayumutawakkil/now-playing.git
+   cd now-playing
    ```
 
 2. **Install dependencies:**
@@ -84,11 +90,15 @@ The `src/app` directory defines application routes by folder structure, includin
 
 3. **Configure environment variables:**
 
-   Create a `.env.local` file in the project root and populate the variables described in [Environment Variables](#environment-variables).
+   Copy [`.env.example`](.env.example) to `.env.local` in the project root and populate the variables described in [Environment Variables](#environment-variables):
 
-4. **Initialize the database schema:**
+   ```bash
+   cp .env.example .env.local
+   ```
 
-   Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor. Be sure to review [Database Setup and Schema Notes](#database-setup-and-schema-notes) before using all dashboard features.
+4. **Initialize the database schema and migrations:**
+
+   Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor, then apply the migrations in [`supabase/migrations/`](supabase/migrations/) (`001_franchise.sql` followed by `002_align_full_schema.sql`), or run `npm run db:migrate`. See [Database Setup and Schema Notes](#database-setup-and-schema-notes) for details.
 
 5. **Configure OAuth *(optional)*:**
 
@@ -110,7 +120,8 @@ The `src/app` directory defines application routes by folder structure, includin
 | `npm run build` | Build the application for production |
 | `npm run start` | Start the local production server (after building) |
 | `npm run lint` | Run ESLint across the project |
-| `node scripts/sync-franchises.mjs` | Sync configured franchise catalogs from TMDB into Supabase (server-side) |
+| `npm run db:migrate` | Apply all SQL migrations in `supabase/migrations/` and verify schema alignment |
+| `npm run db:sync-franchises` | Sync configured franchise catalogs from TMDB into Supabase (server-side) |
 | `npx playwright test` | Execute Playwright end-to-end tests |
 
 The Playwright configuration automatically launches `npm run dev` as its test web server. Note that several test scenarios issue live requests against external metadata APIs.
@@ -144,19 +155,24 @@ GOOGLE_BOOK_API=your-google-books-api-key
 
 ## Database Setup and Schema Notes
 
-Running [`supabase/schema.sql`](supabase/schema.sql) provisions the following core objects:
+Set up your Supabase database in two steps:
 
-- `public.profiles` — Linked to `auth.users`, including an `on_auth_user_created` trigger that automatically creates a profile when a new user signs up.
-- `public.media_items` — Stores core media collection items.
-- **Row Level Security (RLS)** — Policies restricting media access to rows matching `auth.uid() = user_id`.
+1. **Core Schema — [`supabase/schema.sql`](supabase/schema.sql)**
+   Run this first in the Supabase SQL Editor to provision:
+   - `public.profiles` — Linked to `auth.users`, including an `on_auth_user_created` trigger that automatically creates a profile when a new user signs up.
+   - `public.media_items` — Stores core media collection items.
+   - **Row Level Security (RLS)** — Policies restricting media access to rows matching `auth.uid() = user_id`.
 
-> [!WARNING]
-> **The bundled SQL schema does not cover every column and table accessed by the UI.**
->
-> - The dashboard also reads and writes `external_id`, `units_completed`, `time_invested`, `genre`, `review_text`, `start_date`, and `end_date` on `media_items`, as well as a `session_logs` table—none of which are created by [`supabase/schema.sql`](supabase/schema.sql).
-> - The UI supports archiving items with the `dropped` status, whereas the current `media_items.status` check constraint in `schema.sql` only permits `playing`, `backlog`, and `completed`.
->
-> Without extending the database schema beyond the bundled SQL file, features relying on these fields or tables (including activity logs, progress tracking, archiving, and parts of analytics) may fail.
+2. **Incremental Migrations — `supabase/migrations/`**
+   Run in order via the Supabase SQL Editor, or automatically via `npm run db:migrate` (requires `SUPABASE_ACCESS_TOKEN` or an active `npx supabase login` session):
+   - [`supabase/migrations/001_franchise.sql`](supabase/migrations/001_franchise.sql) — Adds `franchises` and `franchise_entries` tables, RLS policies, and `external_id` matching index on `media_items`.
+   - [`supabase/migrations/002_align_full_schema.sql`](supabase/migrations/002_align_full_schema.sql) — Aligns all extended columns on `media_items` (`units_completed`, `time_invested`, `genre`, `review_text`, `start_date`, `end_date`), enables the `dropped` status, creates `session_logs` with RLS, and hardens `handle_new_user()`.
+
+You can verify schema alignment at any time with:
+
+```bash
+node scripts/migrate-supabase.mjs --check-only
+```
 
 For a complete breakdown of the currently defined columns and relationships, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -164,3 +180,7 @@ For a complete breakdown of the currently defined columns and relationships, see
 
 - [Application Architecture](docs/ARCHITECTURE.md) — System overview, application flows, code patterns, and database schema breakdown.
 - [Routes and Server Actions](docs/API.md) — Reference for App Router routes and external metadata Server Actions.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
