@@ -1,14 +1,68 @@
 @import "tailwindcss";
 
-/* Custom animation for modal */
+@theme inline {
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, serif;
+}
+
+:root {
+  --bg-canvas: #0e0d0c;
+  --bg-surface: #171513;
+  --bg-elevated: #211e1b;
+  --border-subtle: #2e2924;
+  --accent-primary: #e8a849;
+  --accent-secondary: #5bb98c;
+  --text-primary: #f5f1ea;
+  --text-muted: #9e9589;
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+}
+
+/* Subtle warm surface utility */
+.np-surface {
+  background-color: rgba(23, 21, 19, 0.85);
+  border: 1px solid #2e2924;
+}
+
+/* Custom scrollbar for dark warm theme */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #141210;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #38322c;
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #4d453d;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Motion */
 @keyframes fade-in {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translateY(0);
   }
 }
 
@@ -18,19 +72,17 @@
   75% { transform: translateX(4px); }
 }
 
-@keyframes pulse-slow {
-  0%, 100% { opacity: 0.15; transform: scale(1); }
-  50% { opacity: 0.25; transform: scale(1.1); }
-}
-
 .animate-fade-in {
-  animation: fade-in 0.3s ease-out forwards;
+  animation: fade-in 0.28s ease-out forwards;
 }
 
 .animate-shake {
   animation: shake 0.2s ease-in-out 2;
 }
 
-.animate-pulse-slow {
-  animation: pulse-slow 8s ease-in-out infinite;
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-shake {
+    animation: none;
+  }
 }

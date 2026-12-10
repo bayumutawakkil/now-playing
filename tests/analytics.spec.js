@@ -157,7 +157,7 @@ test.describe('E2E UI: Lifestyle Analytics Tab', () => {
     await expect(page.locator('text=Tren Aktivitas 30 Hari')).toBeVisible();
 
     // Ubah metrik ke Volume
-    await page.getByRole('button', { name: 'Volume' }).click();
+    await page.getByRole('button', { name: 'Volume', exact: true }).click();
 
     // Edit Target Harian
     await page.getByRole('button', { name: 'Atur Target' }).click();

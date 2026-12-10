@@ -29,10 +29,10 @@ export default function MediaActionButtons({
         disabled={isTrackBtnDisabled}
         title={trackTitle}
         aria-pressed={isTracked}
-        className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all duration-200 flex items-center justify-center gap-1 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+        className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all duration-200 flex items-center justify-center gap-1 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A849] ${
           isTracked
-            ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm'
-            : 'bg-indigo-500/15 hover:bg-indigo-600 text-indigo-200 hover:text-white border-indigo-500/35'
+            ? 'bg-[#E8A849] text-[#141210] border-[#E8A849] shadow-sm'
+            : 'bg-[#E8A849]/15 hover:bg-[#E8A849] text-[#E8A849] hover:text-[#141210] border-[#E8A849]/35'
         } ${isTrackBtnDisabled ? 'opacity-70 cursor-default' : 'cursor-pointer'}`}
       >
         {isTrackingLoading ? (

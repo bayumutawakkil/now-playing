@@ -33,14 +33,14 @@ import ExportButtons from './ExportButtons';
 import { exportToExcel, exportToPdf } from '@/utils/exportData';
 import { calculateLifestyleMetrics, formatDurationMinutes } from '@/utils/analytics';
 
-const COLORS = ['#818cf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#f472b6', '#38bdf8'];
+const COLORS = ['#E8A849', '#5BB98C', '#D9825B', '#7C9CE5', '#C484D1', '#E06C75', '#64B6AC'];
 
 const HEATMAP_LEVEL_CLASSES = [
-  'bg-gray-800/80 border-gray-700/50',
-  'bg-indigo-900/70 border-indigo-700/50',
-  'bg-indigo-700/80 border-indigo-500/60',
-  'bg-indigo-500 border-indigo-400',
-  'bg-emerald-400 border-emerald-300 shadow-[0_0_8px_rgba(52,211,153,0.45)]',
+  'bg-[#1D1A17] border-[#2E2924]',
+  'bg-[#E8A849]/20 border-[#E8A849]/30',
+  'bg-[#E8A849]/45 border-[#E8A849]/55',
+  'bg-[#E8A849]/75 border-[#E8A849]',
+  'bg-[#5BB98C] border-[#7BD0A6] shadow-[0_0_8px_rgba(91,185,140,0.4)]',
 ];
 
 const DEFAULT_DAILY_UNITS_TARGET = 10;
@@ -252,16 +252,16 @@ export default function LifestyleAnalyticsTab({
   const activeDelta = trendMetric === 'minutes' ? metrics.minutesDeltaPercent : metrics.unitsDeltaPercent;
 
   return (
-    <div className="bg-gray-900/40 backdrop-blur-md border border-gray-800 rounded-2xl p-6 md:p-8 shadow-xl w-full space-y-8">
+    <div className="bg-[#171513]/90 backdrop-blur-md border border-[#2E2924] rounded-2xl p-6 md:p-8 shadow-xl w-full space-y-8">
       {/* Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30">
-            <Activity className="w-6 h-6 text-indigo-400" />
+          <div className="p-2.5 rounded-xl bg-[#E8A849]/15 border border-[#E8A849]/35">
+            <Activity className="w-6 h-6 text-[#E8A849]" />
           </div>
           <div>
-            <h2 className="text-2xl font-bold text-white">Lifestyle Analytics</h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <h2 className="font-display text-2xl font-bold text-[#F5F1EA]">Lifestyle Analytics</h2>
+            <p className="text-xs text-[#9E9589] mt-0.5">
               Pantau keseimbangan durasi hiburan, volume literasi, dan konsistensi kebiasaanmu
             </p>
           </div>
@@ -269,7 +269,7 @@ export default function LifestyleAnalyticsTab({
 
         <div className="flex flex-wrap items-center gap-3">
           <div
-            className="inline-flex rounded-xl bg-gray-950/70 p-1 border border-gray-800"
+            className="inline-flex rounded-xl bg-[#0E0D0C] p-1 border border-[#2E2924]"
             role="group"
             aria-label="Pilih rentang waktu"
           >
@@ -280,8 +280,8 @@ export default function LifestyleAnalyticsTab({
                 onClick={() => setRangeDays(days)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   rangeDays === days
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#E8A849] text-[#141210] shadow-sm'
+                    : 'text-[#9E9589] hover:text-[#F5F1EA]'
                 }`}
               >
                 {days} Hari
@@ -701,9 +701,9 @@ export default function LifestyleAnalyticsTab({
                         fill={
                           entry[trendMetric] > 0
                             ? trendMetric === 'minutes'
-                              ? '#818cf8'
-                              : '#34d399'
-                            : '#334155'
+                              ? '#E8A849'
+                              : '#5BB98C'
+                            : '#2B2621'
                         }
                       />
                     ))}

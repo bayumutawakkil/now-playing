@@ -222,14 +222,14 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
   return (
     <div className="w-full flex flex-col gap-6 animate-fade-in">
       {/* Header & Controls Section */}
-      <div className="bg-slate-900/40 backdrop-blur-md border border-slate-800 rounded-2xl p-6 shadow-xl relative z-30 space-y-5">
+      <div className="bg-[#171513]/90 backdrop-blur-md border border-[#2E2924] rounded-2xl p-6 shadow-xl relative z-30 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3 mb-1.5">
-              <Compass className="w-6 h-6 text-fuchsia-400" />
-              <h2 className="text-2xl font-bold text-white">Discovery</h2>
+              <Compass className="w-6 h-6 text-[#E8A849]" />
+              <h2 className="font-display text-2xl font-bold text-[#F5F1EA]">Discovery</h2>
             </div>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-[#9E9589]">
               {mode === 'similar'
                 ? 'Temukan rekomendasi serupa berdasarkan histori koleksi Anda.'
                 : 'Jelajahi film, serial, anime, game, dan buku yang sedang populer saat ini.'}
@@ -237,7 +237,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
           </div>
 
           {/* Mode Switcher */}
-          <div className="inline-flex rounded-xl bg-slate-950/80 p-1 border border-slate-800 self-start lg:self-auto">
+          <div className="inline-flex rounded-xl bg-[#0E0D0C] p-1 border border-[#2E2924] self-start lg:self-auto">
             <button
               type="button"
               onClick={() => {
@@ -246,8 +246,8 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
               }}
               className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 mode === 'similar'
-                  ? 'bg-fuchsia-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#E8A849] text-[#141210] shadow-sm'
+                  : 'text-[#9E9589] hover:text-[#F5F1EA]'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -261,8 +261,8 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
               }}
               className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 mode === 'trending'
-                  ? 'bg-fuchsia-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#E8A849] text-[#141210] shadow-sm'
+                  : 'text-[#9E9589] hover:text-[#F5F1EA]'
               }`}
             >
               <Flame className="w-3.5 h-3.5" />
