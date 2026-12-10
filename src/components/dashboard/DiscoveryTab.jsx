@@ -1,23 +1,19 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Compass, Plus, Star, Info, ChevronDown, CheckCircle2 } from 'lucide-react';
 import { getRecommendations } from '@/services/apiService';
 
 export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
-  const [selectedMedia, setSelectedMedia] = useState(null);
+  const [selectedMediaId, setSelectedMediaId] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  
+
   const dropdownRef = useRef(null);
 
-  // Auto-select item pertama jika belum ada yang terpilih
-  useEffect(() => {
-    if (allItems.length > 0 && !selectedMedia) {
-      setSelectedMedia(allItems[0]);
-    }
-  }, [allItems, selectedMedia]);
+  const selectedMedia =
+    allItems.find((item) => item.id === selectedMediaId) || allItems[0] || null;
 
   // Handle klik di luar dropdown untuk menutupnya
   useEffect(() => {
@@ -26,8 +22,8 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
         setIsDropdownOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   // Fetch recommendations saat selectedMedia berubah
@@ -35,40 +31,58 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
     let isMounted = true;
     const fetchRecommendations = async () => {
       if (!selectedMedia) return;
-      
+
       setLoading(true);
       setRecommendations([]);
-      
+
       try {
-        const results = await getRecommendations(selectedMedia.type, selectedMedia.id, selectedMedia.title);
+        const results = await getRecommendations(
+          selectedMedia.type,
+          selectedMedia.id,
+          selectedMedia.title
+        );
         if (isMounted) {
           setRecommendations(results);
         }
       } catch (error) {
-        console.error("Failed to fetch recommendations", error);
+        console.error('Failed to fetch recommendations', error);
       } finally {
         if (isMounted) setLoading(false);
       }
     };
 
     fetchRecommendations();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [selectedMedia]);
 
   const handleSelectChange = (item) => {
-    setSelectedMedia(item);
+    setSelectedMediaId(item.id);
     setIsDropdownOpen(false);
   };
 
   const getStatusBadge = (status) => {
-    switch(status) {
+    switch (status) {
       case 'playing':
       case 'backlog':
-        return <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 flex-shrink-0">[Active]</span>;
+        return (
+          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 flex-shrink-0">
+            [Active]
+          </span>
+        );
       case 'completed':
-        return <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex-shrink-0">[Completed]</span>;
+        return (
+          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex-shrink-0">
+            [Completed]
+          </span>
+        );
       case 'dropped':
-        return <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 flex-shrink-0">[Dropped]</span>;
+        return (
+          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 flex-shrink-0">
+            [Dropped]
+          </span>
+        );
       default:
         return null;
     }
@@ -88,10 +102,11 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
               Cari rekomendasi serupa dari histori Anda (Aktif maupun Selesai).
             </p>
           </div>
-          
+
           {/* Custom Dropdown UI */}
           <div className="flex-shrink-0 w-full md:w-96 relative" ref={dropdownRef}>
             <button
+              type="button"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
               disabled={allItems.length === 0}
               className="w-full flex items-center justify-between bg-slate-950/80 border border-slate-700 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-fuchsia-500/50 hover:bg-slate-900 transition-colors disabled:opacity-50"
@@ -106,23 +121,32 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
                   <span>Belum ada media</span>
                 )}
               </div>
-              <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 flex-shrink-0 ml-2 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown
+                className={`w-4 h-4 text-slate-400 transition-transform duration-300 flex-shrink-0 ml-2 ${
+                  isDropdownOpen ? 'rotate-180' : ''
+                }`}
+              />
             </button>
-            
+
             {/* Dropdown Options List */}
             {isDropdownOpen && (
               <div className="absolute top-full left-0 right-0 mt-2 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-h-64 overflow-y-auto z-50 py-2 custom-scrollbar">
-                {allItems.map(item => (
+                {allItems.map((item) => (
                   <button
+                    type="button"
                     key={item.id}
                     onClick={() => handleSelectChange(item)}
                     className={`w-full flex items-center justify-between px-4 py-3 text-sm text-left hover:bg-slate-800 transition-colors border-b border-slate-800/50 last:border-0 ${
-                      selectedMedia?.id === item.id ? 'bg-fuchsia-900/20 text-fuchsia-300' : 'text-slate-300'
+                      selectedMedia?.id === item.id
+                        ? 'bg-fuchsia-900/20 text-fuchsia-300'
+                        : 'text-slate-300'
                     }`}
                   >
                     <span className="truncate pr-4 font-medium">{item.title}</span>
                     <div className="flex-shrink-0 flex items-center gap-2">
-                      <span className="text-[10px] text-slate-500 uppercase tracking-wider">{item.type}</span>
+                      <span className="text-[10px] text-slate-500 uppercase tracking-wider">
+                        {item.type}
+                      </span>
                       {getStatusBadge(item.status)}
                     </div>
                   </button>
@@ -144,13 +168,13 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
             </p>
           </div>
         ) : loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3, 4, 5, 6].map(skeleton => (
-              <div key={skeleton} className="bg-slate-900/30 border border-slate-800 rounded-2xl p-4 h-64 animate-pulse flex flex-col">
-                <div className="w-full h-32 bg-slate-800 rounded-xl mb-4"></div>
-                <div className="h-4 bg-slate-800 rounded w-3/4 mb-2"></div>
-                <div className="h-3 bg-slate-800 rounded w-1/2 mb-auto"></div>
-                <div className="h-10 bg-slate-800 rounded-xl w-full mt-4"></div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
+            {[1, 2, 3, 4, 5, 6].map((skeleton) => (
+              <div key={skeleton} className="animate-pulse flex flex-col">
+                <div className="w-full aspect-[2/3] bg-slate-900/80 border border-slate-800 rounded-2xl mb-3" />
+                <div className="h-4 bg-slate-800 rounded w-3/4 mb-1.5" />
+                <div className="h-3 bg-slate-800/70 rounded w-1/2 mb-3" />
+                <div className="h-9 bg-slate-800 rounded-xl w-full" />
               </div>
             ))}
           </div>
@@ -159,70 +183,93 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
             <Info className="w-12 h-12 text-slate-600 mb-4" />
             <h3 className="text-xl font-bold text-slate-400">Rekomendasi Tidak Ditemukan</h3>
             <p className="text-slate-500 mt-2 max-w-md mx-auto">
-              Kami tidak dapat menemukan konten yang mirip dengan "{selectedMedia?.title}".
+              Kami tidak dapat menemukan konten yang mirip dengan &quot;{selectedMedia?.title}&quot;.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {recommendations.map(rec => {
-              const isDup = allItems.some(item => item.title.toLowerCase() === rec.title.toLowerCase() && item.type === rec.type);
-              
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
+            {recommendations.map((rec) => {
+              const isDup = allItems.some(
+                (item) =>
+                  item.title.toLowerCase() === rec.title.toLowerCase() && item.type === rec.type
+              );
+
               return (
-              <div key={rec.id} className="group relative bg-slate-900/50 backdrop-blur-md border border-slate-800 rounded-2xl overflow-hidden hover:border-fuchsia-500/30 transition-all duration-300 shadow-lg flex flex-col">
-                {/* Image & Overlay */}
-                <div className="h-48 w-full overflow-hidden relative">
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent z-10"></div>
-                  <img 
-                    src={rec.coverUrl} 
-                    alt={rec.title} 
-                    className={`w-full h-full object-cover transition-transform duration-500 ${isDup ? '' : 'transform group-hover:scale-105'}`}
-                    loading="lazy"
-                  />
-                  {rec.rating && (
-                    <div className="absolute top-3 right-3 z-20 bg-black/60 backdrop-blur-md px-2 py-1 rounded-lg border border-white/10 flex items-center gap-1">
-                      <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                      <span className="text-xs font-bold text-white">{rec.rating}</span>
+                <article key={rec.id} className="group flex flex-col">
+                  {/* Bingkai Poster Potrait 2:3 */}
+                  <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 group-hover:border-fuchsia-500/45 transition-all duration-300 shadow-lg">
+                    <img
+                      src={rec.coverUrl}
+                      alt={rec.title}
+                      className={`w-full h-full object-cover transition-transform duration-500 ${
+                        isDup ? '' : 'group-hover:scale-105'
+                      }`}
+                      loading="lazy"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/30" />
+
+                    {/* Tipe Media Kiri Atas */}
+                    <div className="absolute top-2.5 left-2.5 z-10 pointer-events-none">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/75 text-slate-200 border border-white/10 backdrop-blur-md">
+                        {rec.type}
+                      </span>
                     </div>
-                  )}
-                  {isDup && (
-                    <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px] z-15 flex flex-col items-center justify-center">
-                      <CheckCircle2 className="w-10 h-10 text-emerald-400 mb-2" />
-                      <span className="bg-emerald-500/20 text-emerald-300 text-xs font-bold px-3 py-1 rounded-full border border-emerald-500/30">Sudah Terlacak</span>
-                    </div>
-                  )}
-                </div>
-                
-                {/* Content */}
-                <div className="p-5 flex-1 flex flex-col">
-                  <h3 className="font-bold text-white line-clamp-1 mb-1">{rec.title}</h3>
-                  <p className="text-xs text-slate-400 mb-3">{rec.authorOrStudio}</p>
-                  
-                  <div className="mt-auto pt-4 border-t border-slate-800/50">
-                    <button 
+
+                    {/* Rating Kiri Bawah */}
+                    {rec.rating && (
+                      <div className="absolute bottom-2.5 left-2.5 z-10 bg-black/75 backdrop-blur-md px-2 py-0.5 rounded-md border border-white/10 flex items-center gap-1 pointer-events-none">
+                        <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+                        <span className="text-[11px] font-bold text-amber-400">{rec.rating}</span>
+                      </div>
+                    )}
+
+                    {/* Overlay Sudah Terlacak */}
+                    {isDup && (
+                      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center p-2 text-center">
+                        <CheckCircle2 className="w-9 h-9 text-emerald-400 mb-2" />
+                        <span className="bg-emerald-500/20 text-emerald-300 text-[11px] font-bold px-2.5 py-1 rounded-full border border-emerald-500/30">
+                          Sudah Terlacak
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Judul & Tombol di Bawah Poster */}
+                  <div className="pt-2.5 px-0.5 flex-1 flex flex-col">
+                    <h3
+                      className="text-sm font-bold text-white line-clamp-1 mb-0.5"
+                      title={rec.title}
+                    >
+                      {rec.title}
+                    </h3>
+                    <p className="text-xs text-slate-400 truncate mb-2.5">{rec.authorOrStudio}</p>
+
+                    <button
+                      type="button"
                       onClick={() => !isDup && onAddDiscoveryItem(rec)}
                       disabled={isDup}
-                      className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-colors duration-300 ${
-                        isDup 
-                          ? 'bg-slate-800/50 text-slate-500 cursor-not-allowed' 
-                          : 'bg-slate-800 hover:bg-fuchsia-600 text-white'
+                      className={`mt-auto w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-colors duration-300 ${
+                        isDup
+                          ? 'bg-slate-800/50 text-slate-500 cursor-not-allowed border border-slate-800'
+                          : 'bg-slate-900 hover:bg-fuchsia-600 text-white border border-slate-800 hover:border-fuchsia-500 cursor-pointer'
                       }`}
                     >
                       {isDup ? (
                         <>
-                          <CheckCircle2 className="w-4 h-4" />
-                          Terlacak ✓
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Terlacak ✓</span>
                         </>
                       ) : (
                         <>
-                          <Plus className="w-4 h-4" />
-                          Ikut Melacak
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Ikut Melacak</span>
                         </>
                       )}
                     </button>
                   </div>
-                </div>
-              </div>
-            )})}
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

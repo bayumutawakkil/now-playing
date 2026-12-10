@@ -1,64 +1,102 @@
-import React from 'react';
 import Link from 'next/link';
-import { Gamepad2, Tv, Film, BookOpen, Compass, Check, Clock, Plus, Trash2, LibraryBig } from 'lucide-react';
+import {
+  Gamepad2,
+  Tv,
+  Film,
+  BookOpen,
+  Compass,
+  Check,
+  Clock,
+  Plus,
+  Trash2,
+  LibraryBig,
+  Star,
+  Play,
+} from 'lucide-react';
 import SessionTimer from './SessionTimer';
 
-export default function ActiveTrackerTab({ 
-  activeItems, 
-  handleUpdateStatus, 
-  handleDeleteItem, 
-  promptArchive, 
-  setActiveSessionMedia, 
+export default function ActiveTrackerTab({
+  activeItems,
+  handleUpdateStatus,
+  handleDeleteItem,
+  promptArchive,
+  setActiveSessionMedia,
   activeSessionMedia,
   handleAddSessionTime,
-  handleQuickIncrement
+  handleQuickIncrement,
 }) {
-  const getMediaIcon = (mediaType) => {
-    switch(mediaType) {
-      case 'game': return <Gamepad2 className="w-4 h-4 text-emerald-400" />;
-      case 'tv': return <Tv className="w-4 h-4 text-blue-400" />;
-      case 'movie': return <Film className="w-4 h-4 text-purple-400" />;
-      case 'book': return <BookOpen className="w-4 h-4 text-amber-400" />;
-      case 'comic': return <LibraryBig className="w-4 h-4 text-pink-400" />;
-      default: return <Compass className="w-4 h-4 text-slate-400" />;
+  const getMediaIcon = (mediaType, className = 'w-3.5 h-3.5') => {
+    switch (mediaType) {
+      case 'game':
+        return <Gamepad2 className={`${className} text-emerald-400`} />;
+      case 'tv':
+      case 'anime':
+        return <Tv className={`${className} text-sky-400`} />;
+      case 'movie':
+        return <Film className={`${className} text-purple-400`} />;
+      case 'book':
+        return <BookOpen className={`${className} text-amber-400`} />;
+      case 'comic':
+        return <LibraryBig className={`${className} text-pink-400`} />;
+      default:
+        return <Compass className={`${className} text-slate-400`} />;
+    }
+  };
+
+  const getUnitShortLabel = (mediaType) => {
+    switch (mediaType) {
+      case 'anime':
+      case 'tv':
+        return 'Ep';
+      case 'comic':
+        return 'Ch';
+      case 'book':
+        return 'Hal';
+      default:
+        return 'Unit';
     }
   };
 
   const getStatusBadge = (status) => {
     if (status === 'playing') {
-      return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 shadow-[0_0_10px_rgba(251,191,36,0.2)]">ACTIVE</span>;
+      return (
+        <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40 backdrop-blur-md shadow-sm">
+          ACTIVE
+        </span>
+      );
     }
-    return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/20 text-slate-400 border border-slate-500/30">BACKLOG</span>;
+    return (
+      <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-wider bg-slate-950/80 text-slate-300 border border-white/15 backdrop-blur-md">
+        BACKLOG
+      </span>
+    );
   };
 
   const renderQuickAction = (item) => {
-    if (item.status === 'backlog') return null;
-
-    let actionLabel = '';
-    let isFinishAction = false;
-    
-    switch(item.type) {
-      case 'anime':
-      case 'tv':
-        actionLabel = '+1 Episode';
-        break;
-      case 'comic':
-        actionLabel = '+1 Chapter';
-        break;
-      case 'book':
-        actionLabel = '+10 Halaman';
-        break;
-      case 'game':
-      case 'movie':
-        actionLabel = 'Tandai Selesai';
-        isFinishAction = true;
-        break;
-      default:
-        actionLabel = '+1 Unit';
+    if (item.status === 'backlog') {
+      return (
+        <button
+          type="button"
+          onClick={() => handleUpdateStatus(item.id, 'playing')}
+          title="Mulai Lacak"
+          className="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold bg-indigo-600/25 text-indigo-300 hover:bg-indigo-600/45 border border-indigo-500/30 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+        >
+          <Play className="w-3 h-3 fill-current" />
+          <span>Mulai</span>
+        </button>
+      );
     }
+
+    const isFinishAction = item.type === 'game' || item.type === 'movie';
+    let actionLabel = '+1 Unit';
+    if (item.type === 'anime' || item.type === 'tv') actionLabel = '+1 Ep';
+    else if (item.type === 'comic') actionLabel = '+1 Ch';
+    else if (item.type === 'book') actionLabel = '+10 Hal';
+    else if (isFinishAction) actionLabel = 'Selesai';
 
     return (
       <button
+        type="button"
         onClick={() => {
           if (isFinishAction) {
             promptArchive(item);
@@ -66,21 +104,21 @@ export default function ActiveTrackerTab({
             handleQuickIncrement(item.id, item.type);
           }
         }}
-        className={`w-full py-1.5 mt-2 rounded-lg text-xs font-bold transition-all duration-300 flex items-center justify-center gap-1.5 ${
-          isFinishAction 
-            ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/50' 
-            : 'bg-indigo-600/30 text-indigo-300 hover:bg-indigo-600/50 border border-indigo-500/30'
+        className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer ${
+          isFinishAction
+            ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/35 border border-emerald-500/40'
+            : 'bg-indigo-600/30 text-indigo-200 hover:bg-indigo-600/50 border border-indigo-500/35'
         }`}
       >
-        {isFinishAction ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-        {actionLabel}
+        {isFinishAction ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+        <span>{actionLabel}</span>
       </button>
     );
   };
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
-      {/* Tracker Grid */}
+      {/* Poster Grid */}
       <div className="xl:col-span-3 space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
@@ -101,111 +139,138 @@ export default function ActiveTrackerTab({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {activeItems.map((item) => (
-              <div 
-                key={item.id}
-                className={`p-4 rounded-2xl bg-gray-900/50 backdrop-blur-md border transition-all duration-300 flex flex-col group relative overflow-hidden shadow-lg ${
-                  activeSessionMedia?.id === item.id ? 'border-indigo-500 shadow-[0_0_15px_rgba(99,102,241,0.3)]' : 'border-gray-800 hover:border-gray-700'
-                }`}
-              >
-                <div className="flex gap-4 mb-3">
-                  {/* Left side: Cover Image */}
-                  <div className="w-20 h-28 bg-gray-950 rounded-xl overflow-hidden shrink-0 border border-gray-700 relative shadow-md">
-                    {item.cover_url || item.coverUrl ? (
-                      <img 
-                        src={item.cover_url || item.coverUrl} 
-                        alt={item.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-slate-600 bg-gray-900/80">
-                        {getMediaIcon(item.type)}
-                      </div>
-                    )}
-                  </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            {activeItems.map((item) => {
+              const isSessionActive = activeSessionMedia?.id === item.id;
+              const coverSrc = item.cover_url || item.coverUrl;
 
-                  {/* Right side: Media info & Actions */}
-                  <div className="flex-1 flex flex-col justify-between min-w-0">
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <div className="flex items-center gap-1.5 capitalize text-[10px] text-slate-400 font-bold tracking-wider">
-                          {getMediaIcon(item.type)}
-                          <span>{item.type}</span>
+              return (
+                <article
+                  key={item.id}
+                  className="group flex flex-col"
+                >
+                  {/* Bingkai Poster Potrait 2:3 */}
+                  <div
+                    className={`relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-slate-900 border transition-all duration-300 shadow-lg ${
+                      isSessionActive
+                        ? 'border-indigo-500 ring-2 ring-indigo-500/30 shadow-[0_0_20px_rgba(99,102,241,0.3)]'
+                        : 'border-slate-800 group-hover:border-indigo-500/40'
+                    }`}
+                  >
+                    <Link href={`/media/${item.id}`} className="block w-full h-full">
+                      {coverSrc ? (
+                        <img
+                          src={coverSrc}
+                          alt={item.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-600 bg-gradient-to-b from-slate-900 to-slate-950">
+                          {getMediaIcon(item.type, 'w-10 h-10')}
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            {item.type}
+                          </span>
                         </div>
-                        {getStatusBadge(item.status)}
-                      </div>
+                      )}
+                    </Link>
 
-                      <Link href={`/media/${item.id}`}>
-                        <h4 className="text-sm font-bold text-white hover:text-indigo-400 group-hover:text-indigo-300 transition-colors line-clamp-2 leading-snug cursor-pointer" title={item.title}>
-                          {item.title}
-                        </h4>
-                      </Link>
-                      
-                      <p className="text-xs text-indigo-400/80 mt-1.5 font-medium flex items-center gap-1">
-                        <span className="text-slate-500">Unit:</span> 
-                        <span className="text-indigo-300 font-bold">{item.units_completed || 0}</span>
-                      </p>
+                    {/* Overlay gradasi agar badge di sudut atas & bawah kontras */}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-black/35" />
+
+                    {/* Sudut Kiri Atas: Tipe Media */}
+                    <div className="absolute top-2.5 left-2.5 z-10 pointer-events-none">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/75 text-slate-200 border border-white/10 backdrop-blur-md">
+                        {getMediaIcon(item.type, 'w-3 h-3')}
+                        <span>{item.type}</span>
+                      </span>
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-gray-800 pt-2 mt-2">
-                      <div className="flex items-center gap-1.5">
+                    {/* Sudut Kanan Atas: Status */}
+                    <div className="absolute top-2.5 right-2.5 z-10 pointer-events-none">
+                      {getStatusBadge(item.status)}
+                    </div>
+
+                    {/* Baris Informasi Bawah Poster: Rating & Unit Progres */}
+                    <div className="absolute bottom-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-1.5 pointer-events-none">
+                      {item.rating ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/75 text-amber-400 border border-white/10 backdrop-blur-md">
+                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                          <span>{Number(item.rating).toFixed(1)}</span>
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/75 text-slate-200 border border-white/10 backdrop-blur-md">
+                        <span>{Math.floor(Number(item.units_completed || 0))}</span>
+                        <span className="text-slate-400 font-medium">
+                          {getUnitShortLabel(item.type)}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Judul & Kontrol Aksi di Bawah Poster */}
+                  <div className="pt-2.5 px-0.5 flex-1 flex flex-col">
+                    <Link href={`/media/${item.id}`}>
+                      <h4
+                        className="text-sm font-bold text-white hover:text-indigo-300 transition-colors line-clamp-1 leading-snug cursor-pointer"
+                        title={item.title}
+                      >
+                        {item.title}
+                      </h4>
+                    </Link>
+
+                    <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-1.5">
+                      {renderQuickAction(item)}
+
+                      <div className="flex items-center gap-0.5 shrink-0">
                         {item.status !== 'completed' && (
                           <button
+                            type="button"
                             onClick={() => promptArchive(item)}
                             title="Arsipkan (Selesai/Dropped)"
-                            className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-emerald-400/80 hover:bg-emerald-500/20 hover:text-emerald-300 transition-colors cursor-pointer"
                           >
-                            <Check className="w-4 h-4" />
+                            <Check className="w-3.5 h-3.5" />
                           </button>
                         )}
                         {item.status === 'playing' && (
                           <button
+                            type="button"
                             onClick={() => setActiveSessionMedia(item)}
                             title="Lacak Waktu"
                             className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                              activeSessionMedia?.id === item.id 
-                                ? 'bg-amber-500/20 text-amber-400' 
-                                : 'text-amber-400/70 hover:bg-amber-500/20 hover:text-amber-400'
+                              isSessionActive
+                                ? 'bg-amber-500/20 text-amber-400'
+                                : 'text-amber-400/75 hover:bg-amber-500/20 hover:text-amber-300'
                             }`}
                           >
-                            <Clock className="w-4 h-4" />
+                            <Clock className="w-3.5 h-3.5" />
                           </button>
                         )}
-                        {item.status === 'backlog' && (
-                          <button
-                            onClick={() => handleUpdateStatus(item.id, 'playing')}
-                            title="Mulai Lacak"
-                            className="p-1.5 rounded-lg text-indigo-400/70 hover:bg-indigo-500/20 hover:text-indigo-400 transition-colors cursor-pointer"
-                          >
-                            <Clock className="w-4 h-4" />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteItem(item.id)}
+                          title="Hapus"
+                          className="p-1.5 rounded-lg text-rose-400/70 hover:bg-rose-500/20 hover:text-rose-400 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
-                      <button
-                        onClick={() => handleDeleteItem(item.id)}
-                        title="Hapus"
-                        className="p-1.5 rounded-lg text-red-400/60 hover:bg-red-500/20 hover:text-red-400 transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
                     </div>
                   </div>
-                </div>
-
-                {renderQuickAction(item)}
-              </div>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
 
       {/* Right Column: Session Timer */}
       <div className="xl:col-span-1">
-        <SessionTimer 
-          activeMedia={activeSessionMedia}
-          onSessionEnd={handleAddSessionTime}
-        />
+        <SessionTimer activeMedia={activeSessionMedia} onSessionEnd={handleAddSessionTime} />
       </div>
     </div>
   );

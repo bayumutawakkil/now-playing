@@ -81,21 +81,30 @@ export default function AddMediaForm({ user, items, onClose, onAddSuccess, showT
     try {
       const mockGenre = type === 'game' ? 'RPG' : type === 'anime' ? 'Shounen' : 'Action';
 
-      const { error } = await supabase
-        .from('media_items')
-        .insert([{
-          user_id: user.id,
-          external_id: String(externalId),
-          title,
-          type,
-          status,
-          progress,
-          rating: parseInt(rating),
-          cover_url: coverUrl,
-          units_completed: 0,
-          time_invested: 0,
-          genre: mockGenre
-        }]);
+      const fullPayload = {
+        user_id: user.id,
+        external_id: String(externalId),
+        title,
+        type,
+        status,
+        progress,
+        rating: parseInt(rating),
+        cover_url: coverUrl,
+        units_completed: 0,
+        time_invested: 0,
+        genre: mockGenre,
+      };
+
+      let { error } = await supabase.from('media_items').insert([fullPayload]);
+
+      if (
+        error &&
+        (error.code === 'PGRST204' ||
+          /column .* does not exist|Could not find/i.test(error.message || ''))
+      ) {
+        const { external_id: _omittedExternalId, ...fallbackWithoutExternalId } = fullPayload;
+        ({ error } = await supabase.from('media_items').insert([fallbackWithoutExternalId]));
+      }
 
       if (error) throw error;
       
@@ -168,9 +177,9 @@ export default function AddMediaForm({ user, items, onClose, onAddSuccess, showT
                 return (
                 <div key={res.id} onClick={() => !isDup && handleSelectMedia(res)} className={`flex items-center gap-4 p-3 border-b border-gray-800/50 last:border-0 transition-colors group ${isDup ? 'opacity-50 cursor-not-allowed bg-gray-900/50' : 'hover:bg-white/5 cursor-pointer'}`}>
                   {res.coverUrl ? (
-                    <img src={res.coverUrl} alt={res.title} className={`w-12 h-16 object-cover rounded-lg shadow-md transition-transform ${isDup ? '' : 'group-hover:scale-105'}`} />
+                    <img src={res.coverUrl} alt={res.title} className={`w-11 aspect-[2/3] object-cover rounded-lg shadow-md shrink-0 transition-transform ${isDup ? '' : 'group-hover:scale-105'}`} />
                   ) : (
-                    <div className="w-12 h-16 bg-gray-900 rounded-lg flex flex-col items-center justify-center text-slate-600">
+                    <div className="w-11 aspect-[2/3] bg-gray-900 rounded-lg shrink-0 flex flex-col items-center justify-center text-slate-600">
                       <Search className="w-4 h-4 mb-1" />
                     </div>
                   )}
@@ -199,7 +208,7 @@ export default function AddMediaForm({ user, items, onClose, onAddSuccess, showT
               <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-bl-full blur-2xl"></div>
               <div className="flex gap-6 mb-8 relative z-10">
                 {coverUrl && (
-                  <div className="w-28 h-40 shrink-0 bg-gray-900 rounded-xl overflow-hidden shadow-xl border border-gray-700">
+                  <div className="w-28 aspect-[2/3] shrink-0 bg-gray-900 rounded-xl overflow-hidden shadow-xl border border-gray-700">
                     <img src={coverUrl} alt={title} className="w-full h-full object-cover" />
                   </div>
                 )}

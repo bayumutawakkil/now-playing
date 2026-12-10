@@ -7,7 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:migrate": "node scripts/migrate-supabase.mjs",
+    "db:sync-franchises": "node scripts/sync-franchises.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

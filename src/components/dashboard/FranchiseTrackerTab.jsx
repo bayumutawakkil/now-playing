@@ -411,22 +411,24 @@ export default function FranchiseTrackerTab({
                       key={cardKey}
                       data-testid={`franchise-card-${entry.media_type}-${entry.tmdb_id}`}
                       data-collection-status={entry.collectionStatus}
-                      className={`group bg-slate-950/75 border ${cardBorderClass} rounded-2xl overflow-hidden flex flex-col transition-all duration-300`}
+                      className="group flex flex-col"
                     >
-                      {/* Poster 2:3 */}
-                      <div className="relative aspect-[2/3] w-full bg-slate-900 overflow-hidden">
+                      {/* Poster Potrait 2:3 */}
+                      <div
+                        className={`relative aspect-[2/3] w-full bg-slate-900 border ${cardBorderClass} rounded-2xl overflow-hidden transition-all duration-300 shadow-lg`}
+                      >
                         <img
                           src={posterUrl}
                           alt={entry.title}
                           loading="lazy"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-black/30 pointer-events-none" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-black/35 pointer-events-none" />
 
-                        {/* Badge Tipe Media */}
-                        <div className="absolute top-2 left-2 z-10">
+                        {/* Badge Tipe Media (Kiri Atas) */}
+                        <div className="absolute top-2.5 left-2.5 z-10 pointer-events-none">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm border ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border ${
                               isMovie
                                 ? 'bg-indigo-950/85 text-indigo-200 border-indigo-500/40'
                                 : 'bg-sky-950/85 text-sky-200 border-sky-500/40'
@@ -437,19 +439,27 @@ export default function FranchiseTrackerTab({
                           </span>
                         </div>
 
-                        {/* Badge Status Koleksi */}
-                        <div className="absolute top-2 right-2 z-10">{statusBadge}</div>
+                        {/* Badge Status Koleksi (Kanan Atas) */}
+                        <div className="absolute top-2.5 right-2.5 z-10 pointer-events-none">
+                          {statusBadge}
+                        </div>
+
+                        {/* Tahun Rilis (Kiri Bawah Poster) */}
+                        <div className="absolute bottom-2.5 left-2.5 z-10 pointer-events-none">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/75 text-slate-200 border border-white/10 backdrop-blur-md">
+                            {releaseYear}
+                          </span>
+                        </div>
                       </div>
 
-                      {/* Informasi & Tombol Aksi */}
-                      <div className="p-3 flex-1 flex flex-col">
+                      {/* Judul & Tombol Aksi di Bawah Poster */}
+                      <div className="pt-2.5 px-0.5 flex-1 flex flex-col">
                         <h3
-                          className="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug mb-1"
+                          className="text-xs sm:text-sm font-bold text-white line-clamp-1 leading-snug mb-2"
                           title={entry.title}
                         >
                           {entry.title}
                         </h3>
-                        <p className="text-[11px] text-slate-400 mb-3">{releaseYear}</p>
 
                         <div className="mt-auto">
                           {entry.collectionStatus === 'unowned' ? (
