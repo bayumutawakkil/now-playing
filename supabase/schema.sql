@@ -19,15 +19,22 @@ ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Pengguna dapat melihat profil mereka sendiri" ON public.profiles;
 CREATE POLICY "Pengguna dapat melihat profil mereka sendiri"
 ON public.profiles FOR SELECT
-USING (auth.uid() = id);
+TO authenticated
+USING ((select auth.uid()) = id);
 
 DROP POLICY IF EXISTS "Pengguna dapat memperbarui profil mereka sendiri" ON public.profiles;
 CREATE POLICY "Pengguna dapat memperbarui profil mereka sendiri"
 ON public.profiles FOR UPDATE
-USING (auth.uid() = id);
+TO authenticated
+USING ((select auth.uid()) = id)
+WITH CHECK ((select auth.uid()) = id);
 
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
 BEGIN
     INSERT INTO public.profiles (id, full_name, avatar_url)
     VALUES (
@@ -38,7 +45,9 @@ BEGIN
     ON CONFLICT (id) DO NOTHING;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
@@ -56,8 +65,8 @@ CREATE TABLE IF NOT EXISTS public.media_items (
     rating INTEGER CHECK (rating >= 1 AND rating <= 5),
     cover_url TEXT,
     external_id TEXT,
-    units_completed NUMERIC DEFAULT 0,
-    time_invested NUMERIC DEFAULT 0,
+    units_completed REAL DEFAULT 0,
+    time_invested REAL DEFAULT 0,
     genre TEXT,
     review_text TEXT,
     start_date TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, now()),
@@ -73,47 +82,63 @@ ALTER TABLE public.media_items ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Pengguna dapat melihat data media mereka sendiri" ON public.media_items;
 CREATE POLICY "Pengguna dapat melihat data media mereka sendiri"
 ON public.media_items FOR SELECT
-USING (auth.uid() = user_id);
+TO authenticated
+USING ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "Pengguna dapat membuat data media mereka sendiri" ON public.media_items;
 CREATE POLICY "Pengguna dapat membuat data media mereka sendiri"
 ON public.media_items FOR INSERT
-WITH CHECK (auth.uid() = user_id);
+TO authenticated
+WITH CHECK ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "Pengguna dapat memperbarui data media mereka sendiri" ON public.media_items;
 CREATE POLICY "Pengguna dapat memperbarui data media mereka sendiri"
 ON public.media_items FOR UPDATE
-USING (auth.uid() = user_id);
+TO authenticated
+USING ((select auth.uid()) = user_id)
+WITH CHECK ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "Pengguna dapat menghapus data media mereka sendiri" ON public.media_items;
 CREATE POLICY "Pengguna dapat menghapus data media mereka sendiri"
 ON public.media_items FOR DELETE
-USING (auth.uid() = user_id);
+TO authenticated
+USING ((select auth.uid()) = user_id);
 
 -- 3. Create Session Logs Table
 CREATE TABLE IF NOT EXISTS public.session_logs (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     media_id UUID REFERENCES public.media_items(id) ON DELETE CASCADE NOT NULL,
-    units_added NUMERIC DEFAULT 0,
-    time_added_seconds INTEGER DEFAULT 0,
+    units_added REAL DEFAULT 0,
+    time_added_seconds REAL DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, now()) NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_session_logs_user_created_at
     ON public.session_logs (user_id, created_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_session_logs_media_id
+    ON public.session_logs (media_id);
+
 ALTER TABLE public.session_logs ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Pengguna dapat melihat log sesi mereka sendiri" ON public.session_logs;
 CREATE POLICY "Pengguna dapat melihat log sesi mereka sendiri"
 ON public.session_logs FOR SELECT
-USING (auth.uid() = user_id);
+TO authenticated
+USING ((select auth.uid()) = user_id);
 
 DROP POLICY IF EXISTS "Pengguna dapat mencatat log sesi mereka sendiri" ON public.session_logs;
 CREATE POLICY "Pengguna dapat mencatat log sesi mereka sendiri"
 ON public.session_logs FOR INSERT
-WITH CHECK (auth.uid() = user_id);
+TO authenticated
+WITH CHECK ((select auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "Pengguna dapat menghapus log sesi mereka sendiri" ON public.session_logs;
+CREATE POLICY "Pengguna dapat menghapus log sesi mereka sendiri"
+ON public.session_logs FOR DELETE
+TO authenticated
+USING ((select auth.uid()) = user_id);
 
 -- 4. Create Franchises & Franchise Entries Tables
 CREATE TABLE IF NOT EXISTS public.franchises (
@@ -142,6 +167,9 @@ CREATE INDEX IF NOT EXISTS idx_franchise_entries_franchise_sort
 
 ALTER TABLE public.franchises ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.franchise_entries ENABLE ROW LEVEL SECURITY;
+
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.franchises, public.franchise_entries FROM anon, authenticated;
+GRANT SELECT ON public.franchises, public.franchise_entries TO authenticated;
 
 DROP POLICY IF EXISTS "Pengguna terautentikasi dapat melihat daftar franchise" ON public.franchises;
 CREATE POLICY "Pengguna terautentikasi dapat melihat daftar franchise"
