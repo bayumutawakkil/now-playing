@@ -340,22 +340,25 @@ export async function searchComics(query) {
 
 /**
  * 6. Recommendations API
- * Mendapatkan rekomendasi berdasarkan tipe dan ID original
+ * Mendapatkan rekomendasi berdasarkan tipe, external_id/ID, judul, dan genre (dengan fallback otomatis)
  */
-export async function getRecommendations(type, id, title) {
+export async function getRecommendations(type, id, title, options = {}) {
   if (!title && !id) return [];
 
+  const limit = Math.max(1, Math.min(20, Number(options.limit) || 12));
+  const seedGenre = typeof options.genre === 'string' ? options.genre.trim() : '';
+
   try {
-    let apiId = id;
-    
-    // Jika ID adalah UUID dari database (bukan ID asli dari API)
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-    
-    if (isUuid && title) {
+    let apiId = id ? String(id).trim() : '';
+
+    // Jika ID adalah UUID dari database (bukan ID asli dari API) atau tipe comic (MangaDex UUID -> AniList Int)
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(apiId);
+    const needsLookup = (!apiId || isUuid || (type === 'comic' && !/^\d+$/.test(apiId))) && Boolean(title);
+
+    if (needsLookup) {
       if (type === 'movie' || type === 'tv') {
         const results = await searchMovieOrTV(title);
-        // Pastikan kita mengambil ID yang sesuai dengan tipenya
-        const matched = results.find(r => r.type === type) || results[0];
+        const matched = results.find((r) => r.type === type) || results[0];
         if (matched) apiId = matched.id;
       } else if (type === 'game') {
         const results = await searchGame(title);
@@ -364,7 +367,6 @@ export async function getRecommendations(type, id, title) {
         const results = await searchAnime(title);
         if (results.length > 0) apiId = results[0].id;
       } else if (type === 'comic') {
-        // Harus query Anilist langsung karena searchComics pakai MangaDex
         const graphqlQuery = `
           query ($query: String) {
             Page(page: 1, perPage: 1) {
@@ -376,13 +378,13 @@ export async function getRecommendations(type, id, title) {
         `;
         const res = await fetch('https://graphql.anilist.co', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ query: graphqlQuery, variables: { query: title } })
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ query: graphqlQuery, variables: { query: title } }),
         });
         if (res.ok) {
           const json = await res.json();
           if (json.data?.Page?.media?.[0]?.id) {
-            apiId = json.data.Page.media[0].id;
+            apiId = String(json.data.Page.media[0].id);
           }
         }
       }
@@ -390,55 +392,107 @@ export async function getRecommendations(type, id, title) {
 
     if (type === 'movie' || type === 'tv') {
       if (!apiId) return [];
-      const url = `https://api.themoviedb.org/3/${type}/${apiId}/recommendations`;
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          accept: 'application/json',
-          Authorization: `Bearer ${TMDB_BEARER}`,
-        },
+      const headers = {
+        accept: 'application/json',
+        Authorization: `Bearer ${TMDB_BEARER}`,
+      };
+
+      const fetchTmdbList = async (endpoint) => {
+        const res = await fetch(`https://api.themoviedb.org/3/${type}/${apiId}/${endpoint}`, {
+          method: 'GET',
+          headers,
+        });
+        if (!res.ok) return [];
+        const json = await res.json();
+        return Array.isArray(json.results) ? json.results : [];
+      };
+
+      let results = await fetchTmdbList('recommendations');
+      if (results.length === 0) {
+        results = await fetchTmdbList('similar');
+      }
+
+      return results.slice(0, limit).map((item) => {
+        const firstGenreId = Array.isArray(item.genre_ids) ? item.genre_ids[0] : null;
+        const releaseStr = item.release_date || item.first_air_date || '';
+        return {
+          id: String(item.id),
+          external_id: String(item.id),
+          title: item.title || item.name || 'Tanpa Judul',
+          type,
+          coverUrl: item.poster_path
+            ? `https://image.tmdb.org/t/p/w500${item.poster_path}`
+            : `https://placehold.co/500x750?text=No+Cover`,
+          authorOrStudio: type === 'movie' ? 'TMDB Movie' : 'TMDB TV',
+          progressType: type === 'movie' ? 'percentage' : 'episodes',
+          description: item.overview || 'Belum ada sinopsis untuk judul ini.',
+          genre: firstGenreId ? TMDB_GENRE_MAP[firstGenreId] || null : null,
+          year: releaseStr ? releaseStr.substring(0, 4) : null,
+          rating: item.vote_average ? (item.vote_average / 2).toFixed(1) : null,
+        };
       });
-      if (!response.ok) return [];
-      const data = await response.json();
-      return (data.results || []).slice(0, 6).map(item => ({
+    } else if (type === 'game') {
+      if (!apiId && !seedGenre) return [];
+      let results = [];
+
+      // 1. Coba endpoint /suggested terlebih dahulu
+      if (apiId) {
+        const suggestedRes = await fetch(
+          `https://api.rawg.io/api/games/${apiId}/suggested?key=${RAWG_KEY}&page_size=${limit}`
+        );
+        if (suggestedRes.ok) {
+          const suggestedData = await suggestedRes.json();
+          results = Array.isArray(suggestedData.results) ? suggestedData.results : [];
+        }
+      }
+
+      // 2. Fallback RAWG: ambil genre dari detail game / seedGenre lalu cari game ber-rating tinggi di genre tersebut
+      if (results.length === 0) {
+        let genreSlug = seedGenre ? seedGenre.toLowerCase().replace(/[^a-z0-9]+/g, '-') : '';
+        if (!genreSlug && apiId) {
+          const detailRes = await fetch(`https://api.rawg.io/api/games/${apiId}?key=${RAWG_KEY}`);
+          if (detailRes.ok) {
+            const detail = await detailRes.json();
+            genreSlug = detail.genres?.[0]?.slug || '';
+          }
+        }
+
+        const genreParam = genreSlug ? `&genres=${encodeURIComponent(genreSlug)}` : '';
+        const fallbackRes = await fetch(
+          `https://api.rawg.io/api/games?key=${RAWG_KEY}${genreParam}&ordering=-rating&page_size=${limit + 2}`
+        );
+        if (fallbackRes.ok) {
+          const fallbackData = await fallbackRes.json();
+          results = (fallbackData.results || []).filter(
+            (g) =>
+              String(g.id) !== String(apiId) &&
+              g.name?.toLowerCase() !== (title || '').toLowerCase()
+          );
+        }
+      }
+
+      return results.slice(0, limit).map((item) => ({
         id: String(item.id),
-        title: item.title || item.name || 'Tanpa Judul',
-        type: type,
-        coverUrl: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : `https://placehold.co/500x750?text=No+Cover`,
-        authorOrStudio: type === 'movie' ? 'TMDB Movie' : 'TMDB TV',
-        progressType: type === 'movie' ? 'percentage' : 'episodes',
-        description: item.overview || 'Tidak ada deskripsi.',
-        rating: item.vote_average ? (item.vote_average / 2).toFixed(1) : null // scale to 5
-      }));
-    } 
-    
-    else if (type === 'game') {
-      if (!apiId) return [];
-      // RAWG Suggested games
-      const url = `https://api.rawg.io/api/games/${apiId}/suggested?key=${RAWG_KEY}&page_size=6`;
-      const response = await fetch(url);
-      if (!response.ok) return [];
-      const data = await response.json();
-      return (data.results || []).map(item => ({
-        id: String(item.id),
+        external_id: String(item.id),
         title: item.name || 'Tanpa Judul',
         type: 'game',
         coverUrl: item.background_image || `https://placehold.co/600x400?text=No+Image`,
-        authorOrStudio: 'RAWG Games',
+        authorOrStudio: item.genres?.[0]?.name || 'RAWG Games',
         progressType: 'percentage',
-        description: 'Rekomendasi dari RAWG API.',
-        rating: item.rating || null
+        description: item.genres?.length
+          ? `Game bergenre ${item.genres.map((g) => g.name).join(', ')}.`
+          : 'Rekomendasi game pilihan dari katalog RAWG.',
+        genre: item.genres?.[0]?.name || seedGenre || null,
+        year: item.released ? item.released.substring(0, 4) : null,
+        rating: item.rating ? Number(item.rating).toFixed(1) : null,
       }));
-    }
-    
-    else if (type === 'anime' || type === 'comic') {
-      if (!apiId) return [];
-      // Anilist Recommendations
+    } else if (type === 'anime' || type === 'comic') {
+      if (!apiId || Number.isNaN(parseInt(apiId, 10))) return [];
       const anilistType = type === 'anime' ? 'ANIME' : 'MANGA';
       const graphqlQuery = `
-        query ($id: Int) {
+        query ($id: Int, $perPage: Int) {
           Media(id: $id, type: ${anilistType}) {
-            recommendations(sort: RATING_DESC, perPage: 6) {
+            recommendations(sort: RATING_DESC, perPage: $perPage) {
               nodes {
                 mediaRecommendation {
                   id
@@ -448,6 +502,12 @@ export async function getRecommendations(type, id, title) {
                   }
                   coverImage {
                     large
+                  }
+                  description(asHtml: false)
+                  genres
+                  seasonYear
+                  startDate {
+                    year
                   }
                   averageScore
                   studios(isMain: true) {
@@ -463,57 +523,219 @@ export async function getRecommendations(type, id, title) {
       `;
       const response = await fetch('https://graphql.anilist.co', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ query: graphqlQuery, variables: { id: parseInt(apiId) } })
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          query: graphqlQuery,
+          variables: { id: parseInt(apiId, 10), perPage: limit },
+        }),
       });
       if (!response.ok) return [];
       const json = await response.json();
       const nodes = json.data?.Media?.recommendations?.nodes || [];
-      return nodes.filter(n => n.mediaRecommendation).map(n => {
-        const item = n.mediaRecommendation;
-        const recTitle = item.title.english || item.title.romaji || "Tanpa Judul";
-        return {
-          id: item.id.toString(),
-          title: recTitle,
-          type: type,
-          coverUrl: item.coverImage?.large || `https://placehold.co/400x600?text=No+Cover`,
-          authorOrStudio: item.studios?.nodes?.[0]?.name || "Anilist",
-          progressType: type === 'anime' ? 'episodes' : 'chapters',
-          description: 'Rekomendasi dari Anilist.',
-          rating: item.averageScore ? (item.averageScore / 20).toFixed(1) : null // scale 100 to 5
-        };
-      });
-    }
-    
-    else if (type === 'book') {
-      // Google Books fallback: search by part of the title
-      const shortTitle = title ? title.split(' ').slice(0, 2).join(' ') : 'Novel';
-      const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(shortTitle)}&printType=books&maxResults=6${GOOGLE_BOOK_KEY ? `&key=${GOOGLE_BOOK_KEY}` : ''}`;
+      return nodes
+        .filter((n) => n.mediaRecommendation)
+        .slice(0, limit)
+        .map((n) => {
+          const item = n.mediaRecommendation;
+          const recTitle = item.title.english || item.title.romaji || 'Tanpa Judul';
+          const cleanDesc = item.description
+            ? item.description.replace(/<[^>]*>?/gm, '').trim()
+            : 'Belum ada sinopsis untuk judul ini.';
+          return {
+            id: item.id.toString(),
+            external_id: item.id.toString(),
+            title: recTitle,
+            type,
+            coverUrl: item.coverImage?.large || `https://placehold.co/400x600?text=No+Cover`,
+            authorOrStudio: item.studios?.nodes?.[0]?.name || (type === 'anime' ? 'AniList Anime' : 'AniList Manga'),
+            progressType: type === 'anime' ? 'episodes' : 'chapters',
+            description: cleanDesc,
+            genre: Array.isArray(item.genres) && item.genres.length > 0 ? item.genres[0] : null,
+            year: item.seasonYear || item.startDate?.year ? String(item.seasonYear || item.startDate.year) : null,
+            rating: item.averageScore ? (item.averageScore / 20).toFixed(1) : null,
+          };
+        });
+    } else if (type === 'book') {
+      const normalizedSeedTitle = (title || '').trim().toLowerCase();
+      const queryTerm = seedGenre
+        ? `subject:${seedGenre}`
+        : title
+          ? title.split(' ').slice(0, 3).join(' ')
+          : 'subject:fiction';
+      const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(queryTerm)}&printType=books&orderBy=relevance&maxResults=${Math.min(20, limit + 4)}${GOOGLE_BOOK_KEY ? `&key=${GOOGLE_BOOK_KEY}` : ''}`;
       const response = await fetch(url);
       if (!response.ok) return [];
       const json = await response.json();
-      return (json.items || []).filter(item => item.id !== apiId).slice(0,6).map(item => {
-        const info = item.volumeInfo || {};
-        let coverUrl = info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || "";
-        if (coverUrl) coverUrl = coverUrl.replace("http://", "https://");
-        else coverUrl = `https://placehold.co/400x600?text=No+Cover`;
-        return {
-          id: item.id,
-          title: info.title || "Tanpa Judul",
-          type: 'book',
-          coverUrl,
-          authorOrStudio: info.authors?.[0] || "Unknown Author",
-          progressType: 'pages',
-          description: info.description || 'Tidak ada deskripsi.',
-          rating: info.averageRating || null
-        };
-      });
+      return (json.items || [])
+        .filter((item) => {
+          const itemTitle = (item.volumeInfo?.title || '').trim().toLowerCase();
+          return item.id !== apiId && itemTitle !== normalizedSeedTitle;
+        })
+        .slice(0, limit)
+        .map((item) => {
+          const info = item.volumeInfo || {};
+          let coverUrl = info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || '';
+          if (coverUrl) coverUrl = coverUrl.replace('http://', 'https://');
+          else coverUrl = `https://placehold.co/400x600?text=No+Cover`;
+          return {
+            id: item.id,
+            external_id: item.id,
+            title: info.title || 'Tanpa Judul',
+            type: 'book',
+            coverUrl,
+            authorOrStudio: info.authors?.[0] || 'Penulis Tidak Diketahui',
+            progressType: 'pages',
+            description: info.description || 'Belum ada sinopsis untuk buku ini.',
+            genre: Array.isArray(info.categories) && info.categories.length > 0 ? info.categories[0] : seedGenre || null,
+            year: info.publishedDate ? info.publishedDate.substring(0, 4) : null,
+            rating: info.averageRating ? Number(info.averageRating).toFixed(1) : null,
+          };
+        });
     }
-    
+
     return [];
   } catch (error) {
     console.error('Error fetching recommendations:', error);
+    throw new Error('Gagal memuat rekomendasi dari layanan eksternal.', { cause: error });
+  }
+}
+
+/**
+ * 7. Trending & Populer API (untuk mode eksplorasi lintas kategori / cold start)
+ * @param {'movie'|'tv'|'anime'|'game'|'book'} mediaType
+ * @param {number} [limit=12]
+ */
+export async function getTrendingMedia(mediaType = 'movie', limit = 12) {
+  const safeLimit = Math.max(1, Math.min(20, Number(limit) || 12));
+
+  try {
+    if (mediaType === 'movie' || mediaType === 'tv') {
+      const response = await fetch(
+        `https://api.themoviedb.org/3/trending/${mediaType}/week`,
+        {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            Authorization: `Bearer ${TMDB_BEARER}`,
+          },
+        }
+      );
+      if (!response.ok) throw new Error(`TMDB trending error: ${response.status}`);
+      const data = await response.json();
+      return (data.results || []).slice(0, safeLimit).map((item) => {
+        const firstGenreId = Array.isArray(item.genre_ids) ? item.genre_ids[0] : null;
+        const releaseStr = item.release_date || item.first_air_date || '';
+        return {
+          id: String(item.id),
+          external_id: String(item.id),
+          title: item.title || item.name || 'Tanpa Judul',
+          type: mediaType,
+          coverUrl: item.poster_path
+            ? `https://image.tmdb.org/t/p/w500${item.poster_path}`
+            : `https://placehold.co/500x750?text=No+Cover`,
+          authorOrStudio: mediaType === 'movie' ? 'TMDB Trending Movie' : 'TMDB Trending TV',
+          progressType: mediaType === 'movie' ? 'percentage' : 'episodes',
+          description: item.overview || 'Belum ada sinopsis untuk judul ini.',
+          genre: firstGenreId ? TMDB_GENRE_MAP[firstGenreId] || null : null,
+          year: releaseStr ? releaseStr.substring(0, 4) : null,
+          rating: item.vote_average ? (item.vote_average / 2).toFixed(1) : null,
+        };
+      });
+    }
+
+    if (mediaType === 'anime') {
+      const graphqlQuery = `
+        query ($perPage: Int) {
+          Page(page: 1, perPage: $perPage) {
+            media(type: ANIME, sort: TRENDING_DESC) {
+              id
+              title { english romaji }
+              coverImage { large }
+              description(asHtml: false)
+              genres
+              seasonYear
+              averageScore
+              studios(isMain: true) { nodes { name } }
+            }
+          }
+        }
+      `;
+      const response = await fetch('https://graphql.anilist.co', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ query: graphqlQuery, variables: { perPage: safeLimit } }),
+      });
+      if (!response.ok) throw new Error(`AniList trending error: ${response.status}`);
+      const json = await response.json();
+      return (json.data?.Page?.media || []).map((item) => ({
+        id: String(item.id),
+        external_id: String(item.id),
+        title: item.title?.english || item.title?.romaji || 'Tanpa Judul',
+        type: 'anime',
+        coverUrl: item.coverImage?.large || `https://placehold.co/400x600?text=No+Cover`,
+        authorOrStudio: item.studios?.nodes?.[0]?.name || 'AniList Trending',
+        progressType: 'episodes',
+        description: item.description ? item.description.replace(/<[^>]*>?/gm, '').trim() : 'Belum ada sinopsis.',
+        genre: Array.isArray(item.genres) && item.genres.length > 0 ? item.genres[0] : null,
+        year: item.seasonYear ? String(item.seasonYear) : null,
+        rating: item.averageScore ? (item.averageScore / 20).toFixed(1) : null,
+      }));
+    }
+
+    if (mediaType === 'game') {
+      const response = await fetch(
+        `https://api.rawg.io/api/games?key=${RAWG_KEY}&ordering=-added&page_size=${safeLimit}`
+      );
+      if (!response.ok) throw new Error(`RAWG trending error: ${response.status}`);
+      const data = await response.json();
+      return (data.results || []).map((item) => ({
+        id: String(item.id),
+        external_id: String(item.id),
+        title: item.name || 'Tanpa Judul',
+        type: 'game',
+        coverUrl: item.background_image || `https://placehold.co/600x400?text=No+Image`,
+        authorOrStudio: item.genres?.[0]?.name || 'RAWG Popular',
+        progressType: 'percentage',
+        description: item.genres?.length
+          ? `Game populer bergenre ${item.genres.map((g) => g.name).join(', ')}.`
+          : 'Game populer pilihan di katalog RAWG.',
+        genre: item.genres?.[0]?.name || null,
+        year: item.released ? item.released.substring(0, 4) : null,
+        rating: item.rating ? Number(item.rating).toFixed(1) : null,
+      }));
+    }
+
+    if (mediaType === 'book') {
+      const response = await fetch(
+        `https://www.googleapis.com/books/v1/volumes?q=subject:fiction&orderBy=relevance&printType=books&maxResults=${safeLimit}${GOOGLE_BOOK_KEY ? `&key=${GOOGLE_BOOK_KEY}` : ''}`
+      );
+      if (!response.ok) throw new Error(`Google Books trending error: ${response.status}`);
+      const json = await response.json();
+      return (json.items || []).map((item) => {
+        const info = item.volumeInfo || {};
+        let coverUrl = info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || '';
+        if (coverUrl) coverUrl = coverUrl.replace('http://', 'https://');
+        else coverUrl = `https://placehold.co/400x600?text=No+Cover`;
+        return {
+          id: item.id,
+          external_id: item.id,
+          title: info.title || 'Tanpa Judul',
+          type: 'book',
+          coverUrl,
+          authorOrStudio: info.authors?.[0] || 'Penulis Tidak Diketahui',
+          progressType: 'pages',
+          description: info.description || 'Belum ada sinopsis untuk buku ini.',
+          genre: Array.isArray(info.categories) && info.categories.length > 0 ? info.categories[0] : 'Fiction',
+          year: info.publishedDate ? info.publishedDate.substring(0, 4) : null,
+          rating: info.averageRating ? Number(info.averageRating).toFixed(1) : null,
+        };
+      });
+    }
+
     return [];
+  } catch (error) {
+    console.error('Error fetching trending media:', error);
+    throw new Error('Gagal memuat daftar trending saat ini.', { cause: error });
   }
 }
 
