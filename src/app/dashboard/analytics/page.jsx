@@ -8,6 +8,8 @@ export default function AnalyticsPage() {
     dailyUnits,
     mediaDistribution,
     consumptionVolumeWeekly,
+    wrappedData,
+    showToast,
     loading
   } = useDashboard();
 
@@ -26,6 +28,8 @@ export default function AnalyticsPage() {
         dailyTarget={20}
         mediaDistribution={mediaDistribution}
         consumptionVolumeWeekly={consumptionVolumeWeekly}
+        wrappedData={wrappedData}
+        showToast={showToast}
       />
     </div>
   );

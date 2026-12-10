@@ -1,6 +1,7 @@
-import React from 'react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Activity, Target } from 'lucide-react';
+import ExportButtons from './ExportButtons';
+import { exportToExcel, exportToPdf } from '@/utils/exportData';
 
 /**
  * Komponen Tab Lifestyle Analytics.
@@ -14,21 +15,117 @@ import { Activity, Target } from 'lucide-react';
  * @returns {JSX.Element} UI Komponen LifestyleAnalyticsTab
  */
 export default function LifestyleAnalyticsTab({ 
-  consumptionVolumeWeekly, 
-  mediaDistribution, 
-  dailyUnits, 
-  dailyTarget = 20 
+  consumptionVolumeWeekly = [], 
+  mediaDistribution = [], 
+  dailyUnits = 0, 
+  dailyTarget = 20,
+  wrappedData = null,
+  showToast
 }) {
   const COLORS = ['#818cf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#f472b6'];
 
   const progressPercentage = Math.min((dailyUnits / dailyTarget) * 100, 100);
   const isGoalReached = dailyUnits >= dailyTarget;
 
+  const handleExportAnalyticsExcel = () => {
+    const summaryRows = [
+      { metric: 'Konsumsi Hari Ini (Unit)', value: Math.floor(dailyUnits) },
+      { metric: 'Target Harian (Unit)', value: dailyTarget },
+      { metric: 'Status Target Harian', value: isGoalReached ? 'Tercapai' : 'Belum Tercapai' },
+      { metric: 'Total Media Selesai', value: wrappedData?.completedTotal ?? 0 },
+      {
+        metric: 'Rata-rata Rating',
+        value: wrappedData?.averageRating ? Number(wrappedData.averageRating.toFixed(2)) : 0,
+      },
+    ];
+
+    const distRows = mediaDistribution.map((d) => ({
+      type: d.name,
+      count: d.value,
+    }));
+
+    const weeklyRows = consumptionVolumeWeekly.map((w) => ({
+      day: w.name,
+      units: Number(Number(w.units || 0).toFixed(2)),
+    }));
+
+    exportToExcel('nowplaying-analytics', [
+      {
+        name: 'Ringkasan',
+        columns: [
+          { key: 'metric', label: 'Metrik', minWidth: 26 },
+          { key: 'value', label: 'Nilai', minWidth: 16 },
+        ],
+        rows: summaryRows,
+      },
+      {
+        name: 'Distribusi Media',
+        columns: [
+          { key: 'type', label: 'Tipe Media', minWidth: 20 },
+          { key: 'count', label: 'Jumlah Koleksi', minWidth: 16 },
+        ],
+        rows: distRows,
+      },
+      {
+        name: 'Tren 7 Hari',
+        columns: [
+          { key: 'day', label: 'Hari', minWidth: 14 },
+          { key: 'units', label: 'Volume (Unit)', minWidth: 16 },
+        ],
+        rows: weeklyRows,
+      },
+    ]);
+    if (showToast) showToast('Laporan Lifestyle Analytics berhasil diekspor ke Excel!', 'success');
+  };
+
+  const handleExportAnalyticsPdf = () => {
+    const combinedRows = [
+      ...mediaDistribution.map((d) => ({
+        category: 'Distribusi Koleksi',
+        label: d.name,
+        value: `${d.value} judul`,
+      })),
+      ...consumptionVolumeWeekly.map((w) => ({
+        category: 'Tren 7 Hari',
+        label: `Hari ${w.name}`,
+        value: `${Number(w.units || 0).toFixed(1)} unit`,
+      })),
+    ];
+
+    exportToPdf('nowplaying-analytics', {
+      title: 'Laporan Lifestyle Analytics',
+      subtitle: 'Ringkasan target harian, distribusi koleksi, dan tren konsumsi 7 hari',
+      summary: [
+        { label: 'Konsumsi Hari Ini', value: `${Math.floor(dailyUnits)} / ${dailyTarget} unit` },
+        { label: 'Total Selesai', value: wrappedData?.completedTotal ?? 0 },
+        {
+          label: 'Rata-rata Rating',
+          value: wrappedData?.averageRating ? `${wrappedData.averageRating.toFixed(1)} / 5` : '-',
+        },
+        { label: 'Kategori Media', value: mediaDistribution.length },
+      ],
+      columns: [
+        { key: 'category', label: 'Kategori', weight: 1.5 },
+        { key: 'label', label: 'Item / Periode', weight: 2.0 },
+        { key: 'value', label: 'Nilai', weight: 1.5 },
+      ],
+      rows: combinedRows,
+    });
+    if (showToast) showToast('Laporan Lifestyle Analytics berhasil diekspor ke PDF!', 'success');
+  };
+
   return (
     <div className="bg-gray-900/40 backdrop-blur-md border border-gray-800 rounded-2xl p-6 md:p-8 shadow-xl w-full">
-      <div className="flex items-center gap-3 mb-8">
-        <Activity className="w-6 h-6 text-indigo-400" />
-        <h2 className="text-2xl font-bold text-white">Lifestyle Analytics</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
+        <div className="flex items-center gap-3">
+          <Activity className="w-6 h-6 text-indigo-400" />
+          <h2 className="text-2xl font-bold text-white">Lifestyle Analytics</h2>
+        </div>
+        <ExportButtons
+          label="Ekspor Lifestyle Analytics"
+          onExportExcel={handleExportAnalyticsExcel}
+          onExportPdf={handleExportAnalyticsPdf}
+        />
       </div>
 
       {/* Daily Milestone Progress */}

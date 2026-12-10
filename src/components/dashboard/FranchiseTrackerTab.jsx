@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { calculateFranchiseProgress, getTmdbPosterUrl } from '@/utils/franchise';
 import MediaActionButtons from './MediaActionButtons';
+import ExportButtons from './ExportButtons';
+import { exportToExcel, exportToPdf } from '@/utils/exportData';
 
 /**
  * Komponen tampilan utama Franchise Tracker Hub.
@@ -33,6 +35,7 @@ export default function FranchiseTrackerTab({
   errorMessage = '',
   onTrackEntry,
   onCompleteEntry,
+  showToast,
 }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -87,6 +90,92 @@ export default function FranchiseTrackerTab({
     }
   };
 
+  const buildFranchiseExportRows = () => {
+    const rows = [];
+    let counter = 1;
+    for (const group of progress.groups) {
+      for (const entry of group.entries) {
+        let statusLabel = 'Belum Dimiliki';
+        if (entry.collectionStatus === 'completed') statusLabel = 'Selesai';
+        else if (entry.collectionStatus === 'owned') {
+          statusLabel = entry.matchedItem?.status === 'playing' ? 'Sedang Ditonton' : 'Backlog';
+        }
+        rows.push({
+          no: counter,
+          group: group.groupName,
+          title: entry.title,
+          type: entry.media_type === 'movie' ? 'Film' : 'Serial TV',
+          releaseDate: entry.release_date || 'TBA',
+          status: statusLabel,
+        });
+        counter += 1;
+      }
+    }
+    return rows;
+  };
+
+  const handleExportFranchiseExcel = () => {
+    const summaryRows = progress.groups.map((g) => ({
+      group: g.groupName,
+      owned: g.owned,
+      completed: g.completed,
+      total: g.total,
+      ownedPct: `${g.ownedPercentage}%`,
+      completedPct: `${g.completedPercentage}%`,
+    }));
+
+    exportToExcel(`nowplaying-franchise-${slug || 'catalog'}`, [
+      {
+        name: 'Ringkasan Fase',
+        columns: [
+          { key: 'group', label: 'Fase / Grup', minWidth: 18 },
+          { key: 'owned', label: 'Dimiliki', minWidth: 10 },
+          { key: 'completed', label: 'Selesai', minWidth: 10 },
+          { key: 'total', label: 'Total', minWidth: 10 },
+          { key: 'ownedPct', label: '% Dimiliki', minWidth: 12 },
+          { key: 'completedPct', label: '% Selesai', minWidth: 12 },
+        ],
+        rows: summaryRows,
+      },
+      {
+        name: 'Katalog Lengkap',
+        columns: [
+          { key: 'no', label: 'No', minWidth: 6 },
+          { key: 'group', label: 'Fase / Grup', minWidth: 16 },
+          { key: 'title', label: 'Judul', maxWidth: 42 },
+          { key: 'type', label: 'Tipe', minWidth: 12 },
+          { key: 'releaseDate', label: 'Tanggal Rilis', minWidth: 14 },
+          { key: 'status', label: 'Status Koleksi', minWidth: 16 },
+        ],
+        rows: buildFranchiseExportRows(),
+      },
+    ]);
+    if (showToast) showToast(`Katalog ${franchiseName} berhasil diekspor ke Excel!`, 'success');
+  };
+
+  const handleExportFranchisePdf = () => {
+    exportToPdf(`nowplaying-franchise-${slug || 'catalog'}`, {
+      title: `Franchise Tracker - ${franchiseName}`,
+      subtitle: 'Rekap kelengkapan koleksi film & serial TV per fase',
+      summary: [
+        { label: 'Total Judul', value: progress.total },
+        { label: 'Dimiliki', value: `${progress.owned} / ${progress.total} (${progress.ownedPercentage}%)` },
+        { label: 'Selesai', value: `${progress.completed} / ${progress.total} (${progress.completedPercentage}%)` },
+        { label: 'Belum Dimiliki', value: progress.unowned },
+      ],
+      columns: [
+        { key: 'no', label: 'No', weight: 0.45 },
+        { key: 'group', label: 'Fase', weight: 1.3 },
+        { key: 'title', label: 'Judul', weight: 3.1 },
+        { key: 'type', label: 'Tipe', weight: 0.9 },
+        { key: 'releaseDate', label: 'Rilis', weight: 1.0 },
+        { key: 'status', label: 'Status', weight: 1.3 },
+      ],
+      rows: buildFranchiseExportRows(),
+    });
+    if (showToast) showToast(`Katalog ${franchiseName} berhasil diekspor ke PDF!`, 'success');
+  };
+
   return (
     <div className="w-full flex flex-col gap-6 animate-fade-in">
       {/* Pemilih Franchise (otomatis menampilkan franchise lain saat tersedia di DB / konfigurasi) */}
@@ -130,6 +219,12 @@ export default function FranchiseTrackerTab({
               Lacak kelengkapan film dan serial TV resmi berdasarkan urutan fase rilis.
             </p>
           </div>
+          <ExportButtons
+            label={`Ekspor ${franchiseName}`}
+            disabled={entries.length === 0}
+            onExportExcel={handleExportFranchiseExcel}
+            onExportPdf={handleExportFranchisePdf}
+          />
         </div>
 
         {/* Dua Bar Progres Keseluruhan: Dimiliki / Total & Selesai / Total */}

@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import SessionTimer from './SessionTimer';
 import MediaActionButtons from './MediaActionButtons';
+import ExportButtons from './ExportButtons';
+import { exportToExcel, exportToPdf } from '@/utils/exportData';
 
 export default function ActiveTrackerTab({
   activeItems,
@@ -23,6 +25,7 @@ export default function ActiveTrackerTab({
   activeSessionMedia,
   handleAddSessionTime,
   handleQuickIncrement,
+  showToast,
 }) {
   const getMediaIcon = (mediaType, className = 'w-3.5 h-3.5') => {
     switch (mediaType) {
@@ -78,18 +81,78 @@ export default function ActiveTrackerTab({
     return null;
   };
 
+  const buildActiveExportRows = () =>
+    activeItems.map((item, idx) => ({
+      no: idx + 1,
+      title: item.title || '-',
+      type: (item.type || '-').toUpperCase(),
+      status: item.status === 'playing' ? 'Sedang Dilacak' : 'Backlog',
+      units: `${Math.floor(Number(item.units_completed || 0))} ${getUnitShortLabel(item.type)}`,
+      rating: item.rating ? `${item.rating}/5` : '-',
+      genre: item.genre || '-',
+    }));
+
+  const handleExportActiveExcel = () => {
+    const columns = [
+      { key: 'no', label: 'No', minWidth: 6 },
+      { key: 'title', label: 'Judul', maxWidth: 42 },
+      { key: 'type', label: 'Tipe', minWidth: 10 },
+      { key: 'status', label: 'Status', minWidth: 16 },
+      { key: 'units', label: 'Progres', minWidth: 12 },
+      { key: 'rating', label: 'Rating', minWidth: 10 },
+      { key: 'genre', label: 'Genre', minWidth: 14 },
+    ];
+    exportToExcel('nowplaying-active-tracker', [
+      { name: 'Active Tracker', columns, rows: buildActiveExportRows() },
+    ]);
+    if (showToast) showToast('Daftar Active Tracker berhasil diekspor ke Excel!', 'success');
+  };
+
+  const handleExportActivePdf = () => {
+    const playingCount = activeItems.filter((i) => i.status === 'playing').length;
+    const backlogCount = activeItems.length - playingCount;
+    exportToPdf('nowplaying-active-tracker', {
+      title: 'Laporan Active Tracker',
+      subtitle: 'Daftar media yang sedang diikuti dan backlog',
+      summary: [
+        { label: 'Total Dilacak', value: activeItems.length },
+        { label: 'Sedang Aktif', value: playingCount },
+        { label: 'Backlog', value: backlogCount },
+      ],
+      columns: [
+        { key: 'no', label: 'No', weight: 0.45 },
+        { key: 'title', label: 'Judul', weight: 3.1 },
+        { key: 'type', label: 'Tipe', weight: 0.9 },
+        { key: 'status', label: 'Status', weight: 1.3 },
+        { key: 'units', label: 'Progres', weight: 1.0 },
+        { key: 'rating', label: 'Rating', weight: 0.8 },
+        { key: 'genre', label: 'Genre', weight: 1.1 },
+      ],
+      rows: buildActiveExportRows(),
+    });
+    if (showToast) showToast('Daftar Active Tracker berhasil diekspor ke PDF!', 'success');
+  };
+
   return (
     <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
       {/* Poster Grid */}
       <div className="xl:col-span-3 space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Compass className="w-5 h-5 text-indigo-400" />
             Active Tracker
           </h2>
-          <span className="text-xs font-medium text-slate-400 bg-slate-800 px-3 py-1 rounded-full border border-slate-700">
-            {activeItems.length} media dilacak
-          </span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-xs font-medium text-slate-400 bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">
+              {activeItems.length} media dilacak
+            </span>
+            <ExportButtons
+              label="Ekspor Active Tracker"
+              disabled={activeItems.length === 0}
+              onExportExcel={handleExportActiveExcel}
+              onExportPdf={handleExportActivePdf}
+            />
+          </div>
         </div>
 
         {activeItems.length === 0 ? (

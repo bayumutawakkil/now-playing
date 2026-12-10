@@ -27,6 +27,7 @@ export default function FranchiseSlugPage() {
     items,
     handleAddDiscoveryItem,
     handleUpdateStatus,
+    showToast,
     loading: dashboardLoading,
   } = useDashboard();
 
@@ -220,6 +221,7 @@ export default function FranchiseSlugPage() {
       errorMessage={catalogState.errorMessage}
       onTrackEntry={handleTrackFranchiseEntry}
       onCompleteEntry={handleCompleteFranchiseEntry}
+      showToast={showToast}
     />
   );
 }

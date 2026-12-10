@@ -84,6 +84,7 @@ export default function DashboardPage() {
           activeSessionMedia={activeSessionMedia}
           handleAddSessionTime={handleAddSessionTime}
           handleQuickIncrement={handleQuickIncrement}
+          showToast={showToast}
         />
       </div>
 

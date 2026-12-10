@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { Archive, Star, Clock, Calendar, Sparkles } from 'lucide-react';
 import MediaActionButtons from './MediaActionButtons';
+import ExportButtons from './ExportButtons';
+import { exportToExcel, exportToPdf } from '@/utils/exportData';
 
 /**
  * Komponen Tab Jurnal Arsip dengan tata letak poster potrait (2:3).
@@ -9,8 +11,14 @@ import MediaActionButtons from './MediaActionButtons';
  * @param {Array<Object>} props.archives - Daftar entri dengan status 'completed' atau 'dropped'
  * @param {Function} [props.onUpdateStatus] - Handler untuk memindahkan status media (Lacak / Selesai)
  * @param {Function} [props.onOpenWrapped] - Handler opsional untuk membuka modal NowPlaying Wrapped
+ * @param {Function} [props.showToast] - Handler toast notifikasi
  */
-export default function ArchiveJournal({ archives = [], onUpdateStatus, onOpenWrapped }) {
+export default function ArchiveJournal({
+  archives = [],
+  onUpdateStatus,
+  onOpenWrapped,
+  showToast,
+}) {
   const calculateDays = (start, end) => {
     if (!start || !end) return '-';
     const d1 = new Date(start);
@@ -18,6 +26,60 @@ export default function ArchiveJournal({ archives = [], onUpdateStatus, onOpenWr
     const diff = Math.abs(d2 - d1);
     const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
     return `${days === 0 ? 1 : days} hari`;
+  };
+
+  const buildHistoryExportRows = () =>
+    archives.map((item, idx) => ({
+      no: idx + 1,
+      title: item.title || '-',
+      type: (item.type || '-').toUpperCase(),
+      status: item.status === 'completed' ? 'Selesai' : 'Dihentikan',
+      rating: item.rating ? `${item.rating}/5` : '-',
+      duration: calculateDays(item.start_date, item.end_date),
+      hours: Number((item.time_invested || 0).toFixed(2)),
+      review: item.review_text || '-',
+    }));
+
+  const handleExportHistoryExcel = () => {
+    const columns = [
+      { key: 'no', label: 'No', minWidth: 6 },
+      { key: 'title', label: 'Judul', maxWidth: 40 },
+      { key: 'type', label: 'Tipe', minWidth: 10 },
+      { key: 'status', label: 'Status', minWidth: 12 },
+      { key: 'rating', label: 'Rating', minWidth: 10 },
+      { key: 'duration', label: 'Durasi', minWidth: 12 },
+      { key: 'hours', label: 'Investasi (Jam)', minWidth: 16 },
+      { key: 'review', label: 'Ulasan', maxWidth: 45 },
+    ];
+    exportToExcel('nowplaying-history-journal', [
+      { name: 'History Journal', columns, rows: buildHistoryExportRows() },
+    ]);
+    if (showToast) showToast('Riwayat History Journal berhasil diekspor ke Excel!', 'success');
+  };
+
+  const handleExportHistoryPdf = () => {
+    const completedCount = archives.filter((a) => a.status === 'completed').length;
+    const totalHours = archives.reduce((sum, a) => sum + Number(a.time_invested || 0), 0);
+    exportToPdf('nowplaying-history-journal', {
+      title: 'Laporan History Journal',
+      subtitle: 'Rekam jejak media selesai, rating, investasi waktu, dan ulasan',
+      summary: [
+        { label: 'Total Arsip', value: archives.length },
+        { label: 'Selesai', value: completedCount },
+        { label: 'Total Jam', value: `${totalHours.toFixed(1)} jam` },
+      ],
+      columns: [
+        { key: 'no', label: 'No', weight: 0.4 },
+        { key: 'title', label: 'Judul', weight: 2.5 },
+        { key: 'type', label: 'Tipe', weight: 0.8 },
+        { key: 'status', label: 'Status', weight: 0.9 },
+        { key: 'rating', label: 'Rating', weight: 0.7 },
+        { key: 'hours', label: 'Jam', weight: 0.7 },
+        { key: 'review', label: 'Ulasan', weight: 2.6 },
+      ],
+      rows: buildHistoryExportRows(),
+    });
+    if (showToast) showToast('Riwayat History Journal berhasil diekspor ke PDF!', 'success');
   };
 
   return (
@@ -33,10 +95,16 @@ export default function ArchiveJournal({ archives = [], onUpdateStatus, onOpenWr
           </div>
         </div>
 
-        <div className="flex items-center gap-4 w-full md:w-auto">
-          <span className="px-4 py-2 bg-gray-900/80 border border-gray-700 rounded-full text-xs font-bold text-slate-300 shadow-inner">
+        <div className="flex flex-wrap items-center justify-end gap-3 w-full md:w-auto">
+          <span className="px-4 py-1.5 bg-gray-900/80 border border-gray-700 rounded-full text-xs font-bold text-slate-300 shadow-inner">
             {archives.length} Koleksi
           </span>
+          <ExportButtons
+            label="Ekspor History Journal"
+            disabled={archives.length === 0}
+            onExportExcel={handleExportHistoryExcel}
+            onExportPdf={handleExportHistoryPdf}
+          />
           {onOpenWrapped && (
             <button
               type="button"
