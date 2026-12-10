@@ -86,8 +86,8 @@ export default function ArchiveJournal({
     <div className="w-full animate-fade-in">
       <div className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4 border-b border-gray-800 pb-6">
         <div className="flex items-center gap-3">
-          <div className="bg-fuchsia-500/20 p-2.5 rounded-xl border border-fuchsia-500/30 shadow-[0_0_15px_rgba(217,70,239,0.2)]">
-            <Archive className="w-6 h-6 text-fuchsia-400" />
+          <div className="bg-accent/15 p-2.5 rounded-xl border border-accent/35">
+            <Archive className="w-6 h-6 text-accent" />
           </div>
           <div>
             <h2 className="text-2xl font-bold text-white">History Journal</h2>
@@ -109,7 +109,7 @@ export default function ArchiveJournal({
             <button
               type="button"
               onClick={onOpenWrapped}
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-bold text-white bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 shadow-[0_0_15px_rgba(192,38,211,0.4)] hover:shadow-[0_0_25px_rgba(192,38,211,0.6)] transition-all duration-300 transform hover:-translate-y-0.5 cursor-pointer"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-bold text-ink bg-accent hover:bg-accent-hover shadow-lg shadow-accent/20 transition-all duration-300 transform hover:-translate-y-0.5 cursor-pointer"
             >
               <Sparkles className="w-5 h-5" />
               <span>Lihat NowPlaying Wrapped Anda!</span>

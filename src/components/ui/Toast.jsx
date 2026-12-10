@@ -19,28 +19,28 @@ export default function Toast({ message, type = 'info', onClose }) {
 
   const typeConfig = {
     success: {
-      icon: <CheckCircle className="w-5 h-5 text-emerald-400" />,
-      bg: 'bg-emerald-950/80',
-      border: 'border-emerald-500/30',
-      text: 'text-emerald-200'
+      icon: <CheckCircle className="w-5 h-5 text-success" />,
+      bg: 'bg-surface/95',
+      border: 'border-success/35',
+      text: 'text-text'
     },
     error: {
-      icon: <AlertCircle className="w-5 h-5 text-rose-400" />,
-      bg: 'bg-rose-950/80',
-      border: 'border-rose-500/30',
-      text: 'text-rose-200'
+      icon: <AlertCircle className="w-5 h-5 text-danger" />,
+      bg: 'bg-surface/95',
+      border: 'border-danger/35',
+      text: 'text-text'
     },
     warning: {
-      icon: <AlertCircle className="w-5 h-5 text-amber-400" />,
-      bg: 'bg-amber-950/80',
-      border: 'border-amber-500/30',
-      text: 'text-amber-200'
+      icon: <AlertCircle className="w-5 h-5 text-warning" />,
+      bg: 'bg-surface/95',
+      border: 'border-warning/35',
+      text: 'text-text'
     },
     info: {
-      icon: <Info className="w-5 h-5 text-fuchsia-400" />,
-      bg: 'bg-slate-900/90',
-      border: 'border-slate-700',
-      text: 'text-slate-200'
+      icon: <Info className="w-5 h-5 text-info" />,
+      bg: 'bg-surface/95',
+      border: 'border-info/35',
+      text: 'text-text'
     }
   };
 

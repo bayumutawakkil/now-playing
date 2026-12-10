@@ -16,8 +16,8 @@ export default function ConfirmModal({ isOpen, message, onConfirm, onCancel }) {
         </button>
         
         <div className="flex flex-col items-center text-center mt-4">
-          <div className="w-16 h-16 bg-rose-500/10 rounded-full flex items-center justify-center mb-6">
-            <AlertTriangle className="w-8 h-8 text-rose-500" />
+          <div className="w-16 h-16 bg-danger/10 rounded-full flex items-center justify-center mb-6">
+            <AlertTriangle className="w-8 h-8 text-danger" />
           </div>
           <h3 className="text-xl font-bold text-white mb-2">Konfirmasi Tindakan</h3>
           <p className="text-slate-400 mb-8 text-sm">
@@ -35,7 +35,7 @@ export default function ConfirmModal({ isOpen, message, onConfirm, onCancel }) {
               onClick={() => {
                 onConfirm();
               }}
-              className="flex-1 py-3 px-4 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-medium shadow-lg shadow-rose-900/20 transition-all hover:-translate-y-0.5"
+              className="flex-1 py-3 px-4 bg-danger hover:bg-danger/90 text-white rounded-xl font-medium shadow-lg shadow-danger/20 transition-all hover:-translate-y-0.5"
             >
               Ya, Lanjutkan
             </button>

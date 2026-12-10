@@ -154,7 +154,7 @@ export default function FranchiseSlugPage() {
   if (dashboardLoading || isCatalogLoading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-accent/30 border-t-accent rounded-full animate-spin" />
       </div>
     );
   }
@@ -169,7 +169,7 @@ export default function FranchiseSlugPage() {
         </p>
         <Link
           href={`/dashboard/franchise/${DEFAULT_FRANCHISE_SLUG}`}
-          className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold transition-colors"
+          className="px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-ink text-sm font-bold transition-colors"
         >
           Buka Katalog Marvel
         </Link>

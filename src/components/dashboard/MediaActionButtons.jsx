@@ -29,10 +29,10 @@ export default function MediaActionButtons({
         disabled={isTrackBtnDisabled}
         title={trackTitle}
         aria-pressed={isTracked}
-        className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all duration-200 flex items-center justify-center gap-1 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8A849] ${
+        className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all duration-200 flex items-center justify-center gap-1 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
           isTracked
-            ? 'bg-[#E8A849] text-[#141210] border-[#E8A849] shadow-sm'
-            : 'bg-[#E8A849]/15 hover:bg-[#E8A849] text-[#E8A849] hover:text-[#141210] border-[#E8A849]/35'
+            ? 'bg-accent text-ink border-accent shadow-sm'
+            : 'bg-accent/15 hover:bg-accent text-accent hover:text-ink border-accent/35'
         } ${isTrackBtnDisabled ? 'opacity-70 cursor-default' : 'cursor-pointer'}`}
       >
         {isTrackingLoading ? (
@@ -49,10 +49,10 @@ export default function MediaActionButtons({
         disabled={isCompleteBtnDisabled}
         title={completeTitle}
         aria-pressed={isCompleted}
-        className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all duration-200 flex items-center justify-center gap-1 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+        className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all duration-200 flex items-center justify-center gap-1 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success ${
           isCompleted
-            ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm'
-            : 'bg-emerald-500/15 hover:bg-emerald-600 text-emerald-300 hover:text-white border-emerald-500/35'
+            ? 'bg-success text-white border-success shadow-sm'
+            : 'bg-success/15 hover:bg-success text-success hover:text-white border-success/35'
         } ${isCompleteBtnDisabled ? 'opacity-70 cursor-default' : 'cursor-pointer'}`}
       >
         {isCompletingLoading ? (

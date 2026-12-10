@@ -22,7 +22,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="id" className={`${fraunces.variable} ${plusJakartaSans.variable}`}>
-      <body className="min-h-screen bg-[#0E0D0C] text-[#F5F1EA] font-sans antialiased selection:bg-[#E8A849]/30 selection:text-[#F5F1EA]">
+      <body className="min-h-screen bg-canvas text-text font-sans antialiased selection:bg-accent/30 selection:text-text">
         {children}
       </body>
     </html>
