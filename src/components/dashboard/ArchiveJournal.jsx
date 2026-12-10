@@ -1,14 +1,16 @@
 import Link from 'next/link';
 import { Archive, Star, Clock, Calendar, Sparkles } from 'lucide-react';
+import MediaActionButtons from './MediaActionButtons';
 
 /**
  * Komponen Tab Jurnal Arsip dengan tata letak poster potrait (2:3).
  *
  * @param {Object} props
  * @param {Array<Object>} props.archives - Daftar entri dengan status 'completed' atau 'dropped'
+ * @param {Function} [props.onUpdateStatus] - Handler untuk memindahkan status media (Lacak / Selesai)
  * @param {Function} [props.onOpenWrapped] - Handler opsional untuk membuka modal NowPlaying Wrapped
  */
-export default function ArchiveJournal({ archives = [], onOpenWrapped }) {
+export default function ArchiveJournal({ archives = [], onUpdateStatus, onOpenWrapped }) {
   const calculateDays = (start, end) => {
     if (!start || !end) return '-';
     const d1 = new Date(start);
@@ -158,6 +160,20 @@ export default function ArchiveJournal({ archives = [], onOpenWrapped }) {
                       &ldquo;{item.review_text}&rdquo;
                     </p>
                   )}
+
+                  <div className="mt-auto pt-2.5">
+                    <MediaActionButtons
+                      isTracked={false}
+                      isCompleted={isCompleted}
+                      completeDisabled={isCompleted}
+                      trackTitle="Lacak kembali di Active Tracker"
+                      completeTitle={isCompleted ? 'Sudah selesai' : 'Tandai selesai'}
+                      onTrack={() => onUpdateStatus && onUpdateStatus(item.id, 'playing')}
+                      onComplete={() =>
+                        !isCompleted && onUpdateStatus && onUpdateStatus(item.id, 'completed')
+                      }
+                    />
+                  </div>
                 </div>
               </article>
             );

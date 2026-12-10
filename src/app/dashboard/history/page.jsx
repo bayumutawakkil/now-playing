@@ -4,7 +4,7 @@ import ArchiveJournal from '@/components/dashboard/ArchiveJournal';
 import { useDashboard } from '@/contexts/DashboardContext';
 
 export default function HistoryPage() {
-  const { archiveItems, loading } = useDashboard();
+  const { archiveItems, handleUpdateStatus, loading } = useDashboard();
 
   if (loading) {
     return (
@@ -16,7 +16,7 @@ export default function HistoryPage() {
 
   return (
     <div className="animate-fade-in">
-      <ArchiveJournal archives={archiveItems} />
+      <ArchiveJournal archives={archiveItems} onUpdateStatus={handleUpdateStatus} />
     </div>
   );
 }

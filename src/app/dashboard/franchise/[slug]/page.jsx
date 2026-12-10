@@ -23,7 +23,12 @@ export default function FranchiseSlugPage() {
   const isValidSlug = SLUG_REGEX.test(normalizedSlug);
 
   const supabase = useMemo(() => createClient(), []);
-  const { items, handleAddDiscoveryItem, loading: dashboardLoading } = useDashboard();
+  const {
+    items,
+    handleAddDiscoveryItem,
+    handleUpdateStatus,
+    loading: dashboardLoading,
+  } = useDashboard();
 
   const [catalogState, setCatalogState] = useState({
     loadedSlug: null,
@@ -171,23 +176,37 @@ export default function FranchiseSlugPage() {
     );
   }
 
-  const handleAddFranchiseEntry = async (entry) => {
+  const buildEntryPayload = (entry, targetStatus) => {
     const posterUrl = getTmdbPosterUrl(entry.poster_path, entry.title);
-    return handleAddDiscoveryItem(
-      {
-        id: String(entry.tmdb_id),
-        external_id: String(entry.tmdb_id),
-        title: entry.title,
-        type: entry.media_type,
-        status: 'backlog',
-        coverUrl: posterUrl,
-        cover_url: posterUrl,
-      },
-      {
-        initialStatus: 'backlog',
-        redirectTo: null,
-      }
-    );
+    return {
+      id: String(entry.tmdb_id),
+      external_id: String(entry.tmdb_id),
+      title: entry.title,
+      type: entry.media_type,
+      status: targetStatus,
+      coverUrl: posterUrl,
+      cover_url: posterUrl,
+    };
+  };
+
+  const handleTrackFranchiseEntry = async (entry) => {
+    if (entry.matchedItem?.id && !String(entry.matchedItem.id).startsWith('local-')) {
+      return handleUpdateStatus(entry.matchedItem.id, 'playing');
+    }
+    return handleAddDiscoveryItem(buildEntryPayload(entry, 'backlog'), {
+      initialStatus: 'backlog',
+      redirectTo: null,
+    });
+  };
+
+  const handleCompleteFranchiseEntry = async (entry) => {
+    if (entry.matchedItem?.id && !String(entry.matchedItem.id).startsWith('local-')) {
+      return handleUpdateStatus(entry.matchedItem.id, 'completed');
+    }
+    return handleAddDiscoveryItem(buildEntryPayload(entry, 'completed'), {
+      initialStatus: 'completed',
+      redirectTo: null,
+    });
   };
 
   return (
@@ -199,7 +218,8 @@ export default function FranchiseSlugPage() {
       preferredGroupOrder={preferredGroupOrder}
       mediaItems={items}
       errorMessage={catalogState.errorMessage}
-      onAddEntry={handleAddFranchiseEntry}
+      onTrackEntry={handleTrackFranchiseEntry}
+      onCompleteEntry={handleCompleteFranchiseEntry}
     />
   );
 }

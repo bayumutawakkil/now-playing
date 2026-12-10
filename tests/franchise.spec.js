@@ -309,8 +309,12 @@ test.describe('E2E UI: Halaman Franchise Tracker (/dashboard/franchise/marvel)',
     const unownedCard = page.getByTestId('franchise-card-movie-24428');
     await expect(unownedCard).toHaveAttribute('data-collection-status', 'unowned');
 
-    // Klik tombol "Tambah" pada The Avengers
-    await unownedCard.getByRole('button', { name: 'Tambah' }).click();
+    // Pastikan kedua tombol konsisten ("Lacak" & "Selesai") tersedia pada kartu
+    await expect(unownedCard.getByRole('button', { name: 'Lacak' })).toBeVisible();
+    await expect(unownedCard.getByRole('button', { name: 'Selesai' })).toBeVisible();
+
+    // Klik tombol "Lacak" pada The Avengers
+    await unownedCard.getByRole('button', { name: 'Lacak' }).click();
 
     // Pastikan payload insert sesuai spesifikasi: status backlog, external_id = tmdb_id, type = movie, cover_url w500
     expect(lastInsertedPayload).toMatchObject({

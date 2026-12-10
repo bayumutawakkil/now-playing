@@ -5,15 +5,14 @@ import {
   Film,
   BookOpen,
   Compass,
-  Check,
   Clock,
   Plus,
   Trash2,
   LibraryBig,
   Star,
-  Play,
 } from 'lucide-react';
 import SessionTimer from './SessionTimer';
+import MediaActionButtons from './MediaActionButtons';
 
 export default function ActiveTrackerTab({
   activeItems,
@@ -72,48 +71,11 @@ export default function ActiveTrackerTab({
     );
   };
 
-  const renderQuickAction = (item) => {
-    if (item.status === 'backlog') {
-      return (
-        <button
-          type="button"
-          onClick={() => handleUpdateStatus(item.id, 'playing')}
-          title="Mulai Lacak"
-          className="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold bg-indigo-600/25 text-indigo-300 hover:bg-indigo-600/45 border border-indigo-500/30 transition-colors flex items-center justify-center gap-1 cursor-pointer"
-        >
-          <Play className="w-3 h-3 fill-current" />
-          <span>Mulai</span>
-        </button>
-      );
-    }
-
-    const isFinishAction = item.type === 'game' || item.type === 'movie';
-    let actionLabel = '+1 Unit';
-    if (item.type === 'anime' || item.type === 'tv') actionLabel = '+1 Ep';
-    else if (item.type === 'comic') actionLabel = '+1 Ch';
-    else if (item.type === 'book') actionLabel = '+10 Hal';
-    else if (isFinishAction) actionLabel = 'Selesai';
-
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          if (isFinishAction) {
-            promptArchive(item);
-          } else {
-            handleQuickIncrement(item.id, item.type);
-          }
-        }}
-        className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer ${
-          isFinishAction
-            ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/35 border border-emerald-500/40'
-            : 'bg-indigo-600/30 text-indigo-200 hover:bg-indigo-600/50 border border-indigo-500/35'
-        }`}
-      >
-        {isFinishAction ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-        <span>{actionLabel}</span>
-      </button>
-    );
+  const getEpisodicIncrementLabel = (mediaType) => {
+    if (mediaType === 'anime' || mediaType === 'tv') return '+1 Ep';
+    if (mediaType === 'comic') return '+1 Ch';
+    if (mediaType === 'book') return '+10 Hal';
+    return null;
   };
 
   return (
@@ -143,12 +105,11 @@ export default function ActiveTrackerTab({
             {activeItems.map((item) => {
               const isSessionActive = activeSessionMedia?.id === item.id;
               const coverSrc = item.cover_url || item.coverUrl;
+              const incrementLabel =
+                item.status === 'playing' ? getEpisodicIncrementLabel(item.type) : null;
 
               return (
-                <article
-                  key={item.id}
-                  className="group flex flex-col"
-                >
+                <article key={item.id} className="group flex flex-col">
                   {/* Bingkai Poster Potrait 2:3 */}
                   <div
                     className={`relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-slate-900 border transition-all duration-300 shadow-lg ${
@@ -175,7 +136,6 @@ export default function ActiveTrackerTab({
                       )}
                     </Link>
 
-                    {/* Overlay gradasi agar badge di sudut atas & bawah kontras */}
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-black/35" />
 
                     {/* Sudut Kiri Atas: Tipe Media */}
@@ -211,29 +171,27 @@ export default function ActiveTrackerTab({
                     </div>
                   </div>
 
-                  {/* Judul & Kontrol Aksi di Bawah Poster */}
-                  <div className="pt-2.5 px-0.5 flex-1 flex flex-col">
-                    <Link href={`/media/${item.id}`}>
-                      <h4
-                        className="text-sm font-bold text-white hover:text-indigo-300 transition-colors line-clamp-1 leading-snug cursor-pointer"
-                        title={item.title}
-                      >
-                        {item.title}
-                      </h4>
-                    </Link>
-
-                    <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-1.5">
-                      {renderQuickAction(item)}
-
+                  {/* Judul & Kontrol Aksi Konsisten (Lacak + Selesai) */}
+                  <div className="pt-2.5 px-0.5 flex-1 flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-1">
+                      <Link href={`/media/${item.id}`} className="min-w-0 flex-1">
+                        <h4
+                          className="text-sm font-bold text-white hover:text-indigo-300 transition-colors line-clamp-1 leading-snug cursor-pointer"
+                          title={item.title}
+                        >
+                          {item.title}
+                        </h4>
+                      </Link>
                       <div className="flex items-center gap-0.5 shrink-0">
-                        {item.status !== 'completed' && (
+                        {incrementLabel && (
                           <button
                             type="button"
-                            onClick={() => promptArchive(item)}
-                            title="Arsipkan (Selesai/Dropped)"
-                            className="p-1.5 rounded-lg text-emerald-400/80 hover:bg-emerald-500/20 hover:text-emerald-300 transition-colors cursor-pointer"
+                            onClick={() => handleQuickIncrement(item.id, item.type)}
+                            title={`Tambah progres (${incrementLabel})`}
+                            className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-800/90 hover:bg-indigo-600/40 text-indigo-300 border border-slate-700/80 transition-colors flex items-center gap-0.5 cursor-pointer"
                           >
-                            <Check className="w-3.5 h-3.5" />
+                            <Plus className="w-2.5 h-2.5" />
+                            <span>{incrementLabel.replace('+', '')}</span>
                           </button>
                         )}
                         {item.status === 'playing' && (
@@ -241,10 +199,10 @@ export default function ActiveTrackerTab({
                             type="button"
                             onClick={() => setActiveSessionMedia(item)}
                             title="Lacak Waktu"
-                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                            className={`p-1 rounded-md transition-colors cursor-pointer ${
                               isSessionActive
                                 ? 'bg-amber-500/20 text-amber-400'
-                                : 'text-amber-400/75 hover:bg-amber-500/20 hover:text-amber-300'
+                                : 'text-slate-400 hover:bg-amber-500/20 hover:text-amber-300'
                             }`}
                           >
                             <Clock className="w-3.5 h-3.5" />
@@ -254,11 +212,32 @@ export default function ActiveTrackerTab({
                           type="button"
                           onClick={() => handleDeleteItem(item.id)}
                           title="Hapus"
-                          className="p-1.5 rounded-lg text-rose-400/70 hover:bg-rose-500/20 hover:text-rose-400 transition-colors cursor-pointer"
+                          className="p-1 rounded-md text-rose-400/70 hover:bg-rose-500/20 hover:text-rose-400 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
+                    </div>
+
+                    <div className="mt-auto">
+                      <MediaActionButtons
+                        isTracked={item.status === 'playing'}
+                        isCompleted={false}
+                        trackTitle={
+                          item.status === 'backlog'
+                            ? 'Mulai lacak aktif'
+                            : 'Fokuskan pada Session Timer'
+                        }
+                        completeTitle="Tandai selesai / arsipkan"
+                        onTrack={() => {
+                          if (item.status === 'backlog') {
+                            handleUpdateStatus(item.id, 'playing');
+                          } else {
+                            setActiveSessionMedia(item);
+                          }
+                        }}
+                        onComplete={() => promptArchive(item)}
+                      />
                     </div>
                   </div>
                 </article>

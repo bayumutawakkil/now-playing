@@ -145,12 +145,13 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
         title: rec.title,
         type: rec.type,
         status: initialStatus,
-        progress: '0',
+        progress: initialStatus === 'completed' ? 'Selesai' : '0',
         rating: initialStatus === 'backlog' ? null : 5,
         cover_url: coverUrl,
         units_completed: 0,
         time_invested: 0,
         genre: mockGenre,
+        ...(initialStatus === 'completed' ? { end_date: new Date().toISOString() } : {}),
       };
       
       let { error } = await supabase.from('media_items').insert([fullPayload]);
@@ -195,7 +196,13 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
       setItems(enhancedData);
       updateWrappedData(enhancedData);
       
-      if (showToast) showToast(`"${rec.title}" berhasil ditambahkan ke rak pelacakan Anda!`, 'success');
+      if (showToast) {
+        const successMsg =
+          initialStatus === 'completed'
+            ? `"${rec.title}" berhasil ditandai selesai!`
+            : `"${rec.title}" berhasil ditambahkan ke rak pelacakan Anda!`;
+        showToast(successMsg, 'success');
+      }
       if (redirectTo) {
         router.push(redirectTo);
       }
@@ -228,12 +235,36 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
 
   const handleUpdateStatus = async (id, newStatus) => {
     try {
-      const { error } = await supabase.from('media_items').update({ status: newStatus }).eq('id', id);
+      const updatePayload =
+        newStatus === 'completed'
+          ? { status: newStatus, end_date: new Date().toISOString() }
+          : { status: newStatus };
+
+      const { error } = await supabase.from('media_items').update(updatePayload).eq('id', id);
       if (error) throw error;
-      setItems(items.map(item => item.id === id ? { ...item, status: newStatus } : item));
+
+      setItems((prevItems) => {
+        const nextItems = prevItems.map((item) =>
+          item.id === id ? { ...item, ...updatePayload } : item
+        );
+        updateWrappedData(nextItems);
+        return nextItems;
+      });
+
+      if (showToast) {
+        const label =
+          newStatus === 'completed'
+            ? 'Media ditandai selesai!'
+            : newStatus === 'playing'
+              ? 'Media dipindahkan ke daftar pelacakan aktif!'
+              : 'Status media berhasil diperbarui!';
+        showToast(label, 'success');
+      }
+      return true;
     } catch (err) {
       console.error('Error updating status:', err);
       if (showToast) showToast('Gagal memperbarui status: ' + err.message, 'error');
+      return false;
     }
   };
 

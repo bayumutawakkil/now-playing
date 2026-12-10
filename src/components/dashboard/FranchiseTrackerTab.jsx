@@ -6,7 +6,6 @@ import {
   Clapperboard,
   Film,
   Tv,
-  Plus,
   CheckCircle2,
   Clock,
   BookmarkCheck,
@@ -16,6 +15,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { calculateFranchiseProgress, getTmdbPosterUrl } from '@/utils/franchise';
+import MediaActionButtons from './MediaActionButtons';
 
 /**
  * Komponen tampilan utama Franchise Tracker Hub.
@@ -31,12 +31,13 @@ export default function FranchiseTrackerTab({
   preferredGroupOrder = [],
   mediaItems = [],
   errorMessage = '',
-  onAddEntry,
+  onTrackEntry,
+  onCompleteEntry,
 }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [addingKeys, setAddingKeys] = useState({});
+  const [busyActionKeys, setBusyActionKeys] = useState({});
 
   const progress = useMemo(
     () => calculateFranchiseProgress(entries, mediaItems, preferredGroupOrder),
@@ -69,18 +70,18 @@ export default function FranchiseTrackerTab({
       .filter((group) => group.filteredEntries.length > 0);
   }, [progress.groups, statusFilter, typeFilter, searchQuery]);
 
-  const handleClickAdd = async (entry) => {
-    if (!onAddEntry || entry.collectionStatus !== 'unowned') return;
-    const entryKey = `${entry.media_type}:${entry.tmdb_id}`;
-    if (addingKeys[entryKey]) return;
+  const runCardAction = async (entry, actionType, handler) => {
+    if (!handler) return;
+    const actionKey = `${actionType}:${entry.media_type}:${entry.tmdb_id}`;
+    if (busyActionKeys[actionKey]) return;
 
-    setAddingKeys((prev) => ({ ...prev, [entryKey]: true }));
+    setBusyActionKeys((prev) => ({ ...prev, [actionKey]: true }));
     try {
-      await onAddEntry(entry);
+      await handler(entry);
     } finally {
-      setAddingKeys((prev) => {
+      setBusyActionKeys((prev) => {
         const next = { ...prev };
-        delete next[entryKey];
+        delete next[actionKey];
         return next;
       });
     }
@@ -374,10 +375,13 @@ export default function FranchiseTrackerTab({
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
                 {group.filteredEntries.map((entry) => {
                   const cardKey = `${entry.media_type}:${entry.tmdb_id}`;
-                  const isAdding = Boolean(addingKeys[cardKey]);
+                  const isTrackingLoading = Boolean(busyActionKeys[`track:${cardKey}`]);
+                  const isCompletingLoading = Boolean(busyActionKeys[`complete:${cardKey}`]);
                   const posterUrl = getTmdbPosterUrl(entry.poster_path, entry.title);
                   const releaseYear = entry.release_date ? entry.release_date.slice(0, 4) : 'TBA';
                   const isMovie = entry.media_type === 'movie';
+                  const isOwnedActive = entry.collectionStatus === 'owned';
+                  const isCompleted = entry.collectionStatus === 'completed';
 
                   let cardBorderClass = 'border-slate-800 hover:border-indigo-500/40';
                   let statusBadge = (
@@ -462,49 +466,20 @@ export default function FranchiseTrackerTab({
                         </h3>
 
                         <div className="mt-auto">
-                          {entry.collectionStatus === 'unowned' ? (
-                            <button
-                              type="button"
-                              onClick={() => handleClickAdd(entry)}
-                              disabled={isAdding}
-                              className="w-full py-2 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                            >
-                              {isAdding ? (
-                                <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                              ) : (
-                                <Plus className="w-3.5 h-3.5" />
-                              )}
-                              <span>Tambah</span>
-                            </button>
-                          ) : entry.collectionStatus === 'completed' ? (
-                            entry.matchedItem?.id && !String(entry.matchedItem.id).startsWith('local-') ? (
-                              <Link
-                                href={`/media/${entry.matchedItem.id}`}
-                                className="w-full py-2 px-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>Selesai</span>
-                              </Link>
-                            ) : (
-                              <div className="w-full py-2 px-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5">
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>Selesai</span>
-                              </div>
-                            )
-                          ) : entry.matchedItem?.id && !String(entry.matchedItem.id).startsWith('local-') ? (
-                            <Link
-                              href={`/media/${entry.matchedItem.id}`}
-                              className="w-full py-2 px-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
-                            >
-                              <BookmarkCheck className="w-3.5 h-3.5" />
-                              <span>Sudah Dimiliki</span>
-                            </Link>
-                          ) : (
-                            <div className="w-full py-2 px-2.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-bold flex items-center justify-center gap-1.5">
-                              <BookmarkCheck className="w-3.5 h-3.5" />
-                              <span>Sudah Dimiliki</span>
-                            </div>
-                          )}
+                          <MediaActionButtons
+                            isTracked={isOwnedActive}
+                            isCompleted={isCompleted}
+                            trackDisabled={isOwnedActive}
+                            completeDisabled={isCompleted}
+                            isTrackingLoading={isTrackingLoading}
+                            isCompletingLoading={isCompletingLoading}
+                            trackTitle={
+                              isOwnedActive ? 'Sudah masuk daftar lacak' : 'Tambahkan ke daftar lacak'
+                            }
+                            completeTitle={isCompleted ? 'Sudah selesai' : 'Tandai selesai'}
+                            onTrack={() => runCardAction(entry, 'track', onTrackEntry)}
+                            onComplete={() => runCardAction(entry, 'complete', onCompleteEntry)}
+                          />
                         </div>
                       </div>
                     </article>

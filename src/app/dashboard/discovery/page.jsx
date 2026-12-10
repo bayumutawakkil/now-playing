@@ -4,7 +4,7 @@ import DiscoveryTab from '@/components/dashboard/DiscoveryTab';
 import { useDashboard } from '@/contexts/DashboardContext';
 
 export default function DiscoveryPage() {
-  const { items, handleAddDiscoveryItem, loading } = useDashboard();
+  const { items, handleAddDiscoveryItem, handleUpdateStatus, loading } = useDashboard();
 
   if (loading) {
     return (
@@ -16,9 +16,10 @@ export default function DiscoveryPage() {
 
   return (
     <div className="animate-fade-in">
-      <DiscoveryTab 
+      <DiscoveryTab
         allItems={items}
         onAddDiscoveryItem={handleAddDiscoveryItem}
+        onUpdateStatus={handleUpdateStatus}
       />
     </div>
   );

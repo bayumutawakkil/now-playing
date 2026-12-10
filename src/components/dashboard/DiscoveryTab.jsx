@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Compass, Plus, Star, Info, ChevronDown, CheckCircle2 } from 'lucide-react';
+import { Compass, Star, Info, ChevronDown, CheckCircle2 } from 'lucide-react';
 import { getRecommendations } from '@/services/apiService';
+import MediaActionButtons from './MediaActionButtons';
 
-export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
+export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpdateStatus }) {
   const [selectedMediaId, setSelectedMediaId] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -189,10 +190,20 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
             {recommendations.map((rec) => {
-              const isDup = allItems.some(
-                (item) =>
-                  item.title.toLowerCase() === rec.title.toLowerCase() && item.type === rec.type
-              );
+              const recExternalId = String(rec.external_id || rec.id || '').trim();
+              const existingItem =
+                allItems.find(
+                  (item) =>
+                    (item.external_id &&
+                      recExternalId &&
+                      item.type === rec.type &&
+                      String(item.external_id).trim() === recExternalId) ||
+                    (item.title.toLowerCase() === rec.title.toLowerCase() && item.type === rec.type)
+                ) || null;
+
+              const isTracked =
+                existingItem?.status === 'playing' || existingItem?.status === 'backlog';
+              const isCompleted = existingItem?.status === 'completed';
 
               return (
                 <article key={rec.id} className="group flex flex-col">
@@ -202,7 +213,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
                       src={rec.coverUrl}
                       alt={rec.title}
                       className={`w-full h-full object-cover transition-transform duration-500 ${
-                        isDup ? '' : 'group-hover:scale-105'
+                        existingItem ? '' : 'group-hover:scale-105'
                       }`}
                       loading="lazy"
                     />
@@ -223,18 +234,24 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
                       </div>
                     )}
 
-                    {/* Overlay Sudah Terlacak */}
-                    {isDup && (
-                      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center p-2 text-center">
-                        <CheckCircle2 className="w-9 h-9 text-emerald-400 mb-2" />
-                        <span className="bg-emerald-500/20 text-emerald-300 text-[11px] font-bold px-2.5 py-1 rounded-full border border-emerald-500/30">
-                          Sudah Terlacak
+                    {/* Badge Status Kanan Atas jika sudah di koleksi */}
+                    {existingItem && (
+                      <div className="absolute top-2.5 right-2.5 z-10 pointer-events-none">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold backdrop-blur-md border ${
+                            isCompleted
+                              ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/40'
+                              : 'bg-indigo-950/90 text-indigo-200 border-indigo-400/40'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3 h-3" />
+                          {isCompleted ? 'Selesai' : 'Dilacak'}
                         </span>
                       </div>
                     )}
                   </div>
 
-                  {/* Judul & Tombol di Bawah Poster */}
+                  {/* Judul & Tombol Konsisten (Lacak + Selesai) di Bawah Poster */}
                   <div className="pt-2.5 px-0.5 flex-1 flex flex-col">
                     <h3
                       className="text-sm font-bold text-white line-clamp-1 mb-0.5"
@@ -244,28 +261,31 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem }) {
                     </h3>
                     <p className="text-xs text-slate-400 truncate mb-2.5">{rec.authorOrStudio}</p>
 
-                    <button
-                      type="button"
-                      onClick={() => !isDup && onAddDiscoveryItem(rec)}
-                      disabled={isDup}
-                      className={`mt-auto w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-colors duration-300 ${
-                        isDup
-                          ? 'bg-slate-800/50 text-slate-500 cursor-not-allowed border border-slate-800'
-                          : 'bg-slate-900 hover:bg-fuchsia-600 text-white border border-slate-800 hover:border-fuchsia-500 cursor-pointer'
-                      }`}
-                    >
-                      {isDup ? (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Terlacak ✓</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>Ikut Melacak</span>
-                        </>
-                      )}
-                    </button>
+                    <div className="mt-auto">
+                      <MediaActionButtons
+                        isTracked={isTracked}
+                        isCompleted={isCompleted}
+                        trackDisabled={isTracked}
+                        completeDisabled={isCompleted}
+                        onTrack={() => {
+                          if (!existingItem) {
+                            onAddDiscoveryItem(rec, { initialStatus: 'playing', redirectTo: null });
+                          } else if (!isTracked && onUpdateStatus) {
+                            onUpdateStatus(existingItem.id, 'playing');
+                          }
+                        }}
+                        onComplete={() => {
+                          if (!existingItem) {
+                            onAddDiscoveryItem(rec, {
+                              initialStatus: 'completed',
+                              redirectTo: null,
+                            });
+                          } else if (!isCompleted && onUpdateStatus) {
+                            onUpdateStatus(existingItem.id, 'completed');
+                          }
+                        }}
+                      />
+                    </div>
                   </div>
                 </article>
               );
