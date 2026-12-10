@@ -10,7 +10,6 @@ export default defineConfig([
     'node_modules/**',
     'playwright-report/**',
     'test-results/**',
-    'src/app/dashboard/page_backup.jsx',
   ]),
   {
     files: ['**/*.{js,jsx,mjs}'],

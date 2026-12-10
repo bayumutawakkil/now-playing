@@ -34,7 +34,7 @@ export default function DashboardLayout({ children }) {
 
   return (
     <DashboardProvider showToast={showToast} showConfirm={showConfirm}>
-      <div className="min-h-screen bg-[#0E0D0C] text-[#F5F1EA] font-sans selection:bg-[#E8A849]/30 flex flex-col lg:flex-row">
+      <div className="min-h-screen bg-canvas text-text font-sans selection:bg-accent/30 flex flex-col lg:flex-row">
         {/* Desktop Sidebar / Mobile Horizontal Nav */}
         <TabNavigation onOpenWrapped={() => setIsWrappedOpen(true)} />
 

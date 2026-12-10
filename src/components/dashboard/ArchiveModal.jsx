@@ -75,19 +75,17 @@ export default function ArchiveModal({ archiveItem, onClose, onArchiveSuccess, s
           <div>
             <label className="block text-sm font-semibold text-slate-300 mb-3">Status Akhir</label>
             <div className="flex gap-4">
-              <label className="flex-1 flex flex-col items-center justify-center gap-2 p-4 rounded-2xl cursor-pointer border-2 transition-all bg-gray-950 hover:bg-gray-800"
-                style={{ borderColor: archiveStatus === 'completed' ? '#10b981' : '#1f2937' }}
+              <label className={`flex-1 flex flex-col items-center justify-center gap-2 p-4 rounded-2xl cursor-pointer border-2 transition-all bg-gray-950 hover:bg-gray-800 ${archiveStatus === 'completed' ? 'border-success' : 'border-gray-800'}`}
                 onClick={() => setArchiveStatus('completed')}
               >
-                <Check className={`w-8 h-8 ${archiveStatus === 'completed' ? 'text-emerald-500' : 'text-slate-600'}`} />
-                <span className={`font-bold ${archiveStatus === 'completed' ? 'text-emerald-500' : 'text-slate-400'}`}>Completed</span>
+                <Check className={`w-8 h-8 ${archiveStatus === 'completed' ? 'text-success' : 'text-slate-600'}`} />
+                <span className={`font-bold ${archiveStatus === 'completed' ? 'text-success' : 'text-slate-400'}`}>Completed</span>
               </label>
-              <label className="flex-1 flex flex-col items-center justify-center gap-2 p-4 rounded-2xl cursor-pointer border-2 transition-all bg-gray-950 hover:bg-gray-800"
-                style={{ borderColor: archiveStatus === 'dropped' ? '#ef4444' : '#1f2937' }}
+              <label className={`flex-1 flex flex-col items-center justify-center gap-2 p-4 rounded-2xl cursor-pointer border-2 transition-all bg-gray-950 hover:bg-gray-800 ${archiveStatus === 'dropped' ? 'border-danger' : 'border-gray-800'}`}
                 onClick={() => setArchiveStatus('dropped')}
               >
-                <Trash2 className={`w-8 h-8 ${archiveStatus === 'dropped' ? 'text-red-500' : 'text-slate-600'}`} />
-                <span className={`font-bold ${archiveStatus === 'dropped' ? 'text-red-500' : 'text-slate-400'}`}>Dropped</span>
+                <Trash2 className={`w-8 h-8 ${archiveStatus === 'dropped' ? 'text-danger' : 'text-slate-600'}`} />
+                <span className={`font-bold ${archiveStatus === 'dropped' ? 'text-danger' : 'text-slate-400'}`}>Dropped</span>
               </label>
             </div>
           </div>
@@ -98,7 +96,7 @@ export default function ArchiveModal({ archiveItem, onClose, onArchiveSuccess, s
               {[1,2,3,4,5].map(s => (
                 <Star 
                   key={s} 
-                  className={`w-8 h-8 cursor-pointer transition-colors ${s <= archiveRating ? 'text-amber-400 fill-amber-400' : 'text-slate-700'}`} 
+                  className={`w-8 h-8 cursor-pointer transition-colors ${s <= archiveRating ? 'text-warning fill-warning' : 'text-slate-700'}`} 
                   onClick={() => setArchiveRating(s)}
                 />
               ))}
@@ -111,7 +109,7 @@ export default function ArchiveModal({ archiveItem, onClose, onArchiveSuccess, s
               value={archiveReview}
               onChange={(e) => setArchiveReview(e.target.value)}
               placeholder="Tuliskan pengalaman atau pendapatmu tentang media ini..."
-              className="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-4 text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all h-28 resize-none"
+              className="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-4 text-white focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all h-28 resize-none"
             ></textarea>
           </div>
 

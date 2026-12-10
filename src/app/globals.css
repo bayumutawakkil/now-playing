@@ -5,15 +5,37 @@
   --font-display: var(--font-display), Georgia, serif;
 }
 
-:root {
-  --bg-canvas: #0e0d0c;
-  --bg-surface: #171513;
-  --bg-elevated: #211e1b;
-  --border-subtle: #2e2924;
-  --accent-primary: #e8a849;
-  --accent-secondary: #5bb98c;
-  --text-primary: #f5f1ea;
-  --text-muted: #9e9589;
+@theme {
+  /* Core dark surfaces */
+  --color-canvas: #0e0d0c;
+  --color-sidebar: #13110f;
+  --color-ink: #141210;
+  --color-surface: #171513;
+  --color-surface-hover: #1d1a17;
+  --color-elevated: #211e1b;
+
+  /* Borders & scrollbar */
+  --color-border-subtle: #2e2924;
+  --color-border-strong: #3d362f;
+  --color-scrollbar-thumb: #38322c;
+  --color-scrollbar-thumb-hover: #4d453d;
+
+  /* Brand & Accents */
+  --color-accent: #e8a849;
+  --color-accent-hover: #f0b65b;
+  --color-accent-secondary: #5bb98c;
+
+  /* Text */
+  --color-text: #f5f1ea;
+  --color-text-secondary: #d8d1c7;
+  --color-text-soft: #a89f93;
+  --color-muted: #9e9589;
+
+  /* Status palette */
+  --color-success: #10b981;
+  --color-danger: #f43f5e;
+  --color-warning: #f59e0b;
+  --color-info: #38bdf8;
 }
 
 .font-display {
@@ -22,8 +44,8 @@
 
 /* Subtle warm surface utility */
 .np-surface {
-  background-color: rgba(23, 21, 19, 0.85);
-  border: 1px solid #2e2924;
+  background-color: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  border: 1px solid var(--color-border-subtle);
 }
 
 /* Custom scrollbar for dark warm theme */
@@ -33,16 +55,16 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #141210;
+  background: var(--color-ink);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #38322c;
+  background: var(--color-scrollbar-thumb);
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #4d453d;
+  background: var(--color-scrollbar-thumb-hover);
 }
 
 .hide-scrollbar::-webkit-scrollbar {

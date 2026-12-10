@@ -202,13 +202,13 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
         );
       case 'completed':
         return (
-          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex-shrink-0">
+          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-success/20 text-success border border-success/30 flex-shrink-0">
             [Completed]
           </span>
         );
       case 'dropped':
         return (
-          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 flex-shrink-0">
+          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-danger/20 text-danger border border-danger/30 flex-shrink-0">
             [Dropped]
           </span>
         );
@@ -222,14 +222,14 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
   return (
     <div className="w-full flex flex-col gap-6 animate-fade-in">
       {/* Header & Controls Section */}
-      <div className="bg-[#171513]/90 backdrop-blur-md border border-[#2E2924] rounded-2xl p-6 shadow-xl relative z-30 space-y-5">
+      <div className="bg-surface/90 backdrop-blur-md border border-border-subtle rounded-2xl p-6 shadow-xl relative z-30 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3 mb-1.5">
-              <Compass className="w-6 h-6 text-[#E8A849]" />
-              <h2 className="font-display text-2xl font-bold text-[#F5F1EA]">Discovery</h2>
+              <Compass className="w-6 h-6 text-accent" />
+              <h2 className="font-display text-2xl font-bold text-text">Discovery</h2>
             </div>
-            <p className="text-sm text-[#9E9589]">
+            <p className="text-sm text-muted">
               {mode === 'similar'
                 ? 'Temukan rekomendasi serupa berdasarkan histori koleksi Anda.'
                 : 'Jelajahi film, serial, anime, game, dan buku yang sedang populer saat ini.'}
@@ -237,7 +237,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
           </div>
 
           {/* Mode Switcher */}
-          <div className="inline-flex rounded-xl bg-[#0E0D0C] p-1 border border-[#2E2924] self-start lg:self-auto">
+          <div className="inline-flex rounded-xl bg-canvas p-1 border border-border-subtle self-start lg:self-auto">
             <button
               type="button"
               onClick={() => {
@@ -246,8 +246,8 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
               }}
               className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 mode === 'similar'
-                  ? 'bg-[#E8A849] text-[#141210] shadow-sm'
-                  : 'text-[#9E9589] hover:text-[#F5F1EA]'
+                  ? 'bg-accent text-ink shadow-sm'
+                  : 'text-muted hover:text-text'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -261,8 +261,8 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
               }}
               className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 mode === 'trending'
-                  ? 'bg-[#E8A849] text-[#141210] shadow-sm'
-                  : 'text-[#9E9589] hover:text-[#F5F1EA]'
+                  ? 'bg-accent text-ink shadow-sm'
+                  : 'text-muted hover:text-text'
               }`}
             >
               <Flame className="w-3.5 h-3.5" />
@@ -280,7 +280,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
                 type="button"
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 disabled={allItems.length === 0}
-                className="w-full flex items-center justify-between bg-slate-950/80 border border-slate-700 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-fuchsia-500/50 hover:bg-slate-900 transition-colors disabled:opacity-50 cursor-pointer"
+                className="w-full flex items-center justify-between bg-slate-950/80 border border-slate-700 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent/50 hover:bg-slate-900 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <div className="flex items-center gap-2 truncate overflow-hidden">
                   {selectedMedia ? (
@@ -311,7 +311,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
                           value={dropdownQuery}
                           onChange={(e) => setDropdownQuery(e.target.value)}
                           placeholder="Cari koleksi..."
-                          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-fuchsia-500"
+                          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-accent"
                         />
                       </div>
                     </div>
@@ -329,7 +329,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
                         onClick={() => handleSelectChange(item)}
                         className={`w-full flex items-center justify-between px-4 py-3 text-sm text-left hover:bg-slate-800 transition-colors border-b border-slate-800/50 last:border-0 cursor-pointer ${
                           selectedMedia?.id === item.id
-                            ? 'bg-fuchsia-900/20 text-fuchsia-300'
+                            ? 'bg-accent/15 text-accent'
                             : 'text-slate-300'
                         }`}
                       >
@@ -351,7 +351,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
               <button
                 type="button"
                 onClick={handleSurpriseMe}
-                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 text-xs font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 text-xs font-bold transition-colors cursor-pointer"
                 title="Pilih acak dari koleksi favoritmu"
               >
                 <Shuffle className="w-4 h-4" />
@@ -371,7 +371,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
                 }}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                   trendingType === cat.key
-                    ? 'bg-fuchsia-600/25 text-fuchsia-200 border-fuchsia-500/50'
+                    ? 'bg-accent/20 text-accent border-accent/50'
                     : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
                 }`}
               >
@@ -390,7 +390,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
               aria-pressed={hideOwned}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                 hideOwned
-                  ? 'bg-indigo-600/25 text-indigo-200 border-indigo-500/50'
+                  ? 'bg-accent/20 text-accent border-accent/50'
                   : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:text-white'
               }`}
             >
@@ -406,7 +406,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
                 id="discovery-sort"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="bg-slate-950/80 border border-slate-800 text-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:border-fuchsia-500"
+                className="bg-slate-950/80 border border-slate-800 text-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:border-accent"
               >
                 <option value="relevance">Relevansi</option>
                 <option value="rating">Rating Tertinggi</option>
@@ -448,7 +448,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
             <button
               type="button"
               onClick={() => setMode('trending')}
-              className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-sm font-bold transition-colors cursor-pointer"
+              className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-ink text-sm font-bold transition-colors cursor-pointer"
             >
               <Flame className="w-4 h-4" />
               Lihat Trending & Populer
@@ -466,14 +466,14 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
             ))}
           </div>
         ) : errorMessage ? (
-          <div className="bg-rose-950/20 border border-rose-500/30 rounded-2xl p-10 text-center flex flex-col items-center">
-            <AlertCircle className="w-10 h-10 text-rose-400 mb-3" />
+          <div className="bg-danger/10 border border-danger/30 rounded-2xl p-10 text-center flex flex-col items-center">
+            <AlertCircle className="w-10 h-10 text-danger mb-3" />
             <h3 className="text-lg font-bold text-white">Gagal Memuat Rekomendasi</h3>
             <p className="text-slate-400 mt-1.5 text-sm max-w-md">{errorMessage}</p>
             <button
               type="button"
               onClick={handleForceRefresh}
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 text-xs font-bold transition-colors cursor-pointer"
+              className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-danger/20 hover:bg-danger/30 text-danger border border-danger/40 text-xs font-bold transition-colors cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Coba Lagi
@@ -515,11 +515,11 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
               return (
                 <article key={`${rec.type}-${rec.id}`} className="group flex flex-col">
                   {/* Bingkai Poster Potrait 2:3 — klik untuk Quick Preview */}
-                  <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 group-hover:border-fuchsia-500/45 transition-all duration-300 shadow-lg">
+                  <div className="relative aspect-[2/3] w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 group-hover:border-accent/45 transition-all duration-300 shadow-lg">
                     <button
                       type="button"
                       onClick={() => setPreviewRec(rec)}
-                      className="w-full h-full block text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+                      className="w-full h-full block text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       aria-label={`Lihat detail ${rec.title}`}
                     >
                       <img
@@ -563,10 +563,10 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold backdrop-blur-md border ${
                             isCompleted
-                              ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/40'
+                              ? 'bg-canvas/90 text-success border-success/40'
                               : existingItem.status === 'backlog'
-                                ? 'bg-amber-950/90 text-amber-300 border-amber-500/40'
-                                : 'bg-indigo-950/90 text-indigo-200 border-indigo-400/40'
+                                ? 'bg-canvas/90 text-warning border-warning/40'
+                                : 'bg-canvas/90 text-info border-info/40'
                           }`}
                         >
                           <CheckCircle2 className="w-3 h-3" />
@@ -595,7 +595,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
                     <button
                       type="button"
                       onClick={() => setPreviewRec(rec)}
-                      className="text-left text-sm font-bold text-white hover:text-fuchsia-300 line-clamp-1 mb-0.5 transition-colors cursor-pointer"
+                      className="text-left text-sm font-bold text-white hover:text-accent line-clamp-1 mb-0.5 transition-colors cursor-pointer"
                       title={rec.title}
                     >
                       {rec.title}
@@ -655,7 +655,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
 
               <div className="flex-1 flex flex-col min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30">
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-accent/20 text-accent border border-accent/30">
                     {previewRec.type}
                   </span>
                   {previewRec.genre && (
@@ -680,7 +680,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
                 <p className="text-xs text-slate-400 mt-0.5">{previewRec.authorOrStudio}</p>
 
                 {mode === 'similar' && selectedMedia && (
-                  <p className="text-xs text-fuchsia-300/90 mt-2 font-medium">
+                  <p className="text-xs text-accent/90 mt-2 font-medium">
                     Direkomendasikan karena kamu melacak &quot;{selectedMedia.title}&quot;
                   </p>
                 )}
@@ -694,7 +694,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
                     type="button"
                     disabled={previewExisting?.status === 'playing'}
                     onClick={() => handleAddOrUpdate(previewRec, previewExisting, 'playing')}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover disabled:opacity-50 text-ink text-xs font-bold transition-colors cursor-pointer"
                   >
                     {previewExisting?.status === 'playing' ? 'Sedang Dilacak' : 'Lacak Aktif'}
                   </button>
@@ -702,7 +702,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
                     type="button"
                     disabled={previewExisting?.status === 'backlog'}
                     onClick={() => handleAddOrUpdate(previewRec, previewExisting, 'backlog')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-50 text-amber-300 border border-amber-500/40 text-xs font-bold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-warning/20 hover:bg-warning/30 disabled:opacity-50 text-warning border border-warning/40 text-xs font-bold transition-colors cursor-pointer"
                   >
                     <Bookmark className="w-3.5 h-3.5" />
                     {previewExisting?.status === 'backlog' ? 'Di Backlog' : 'Simpan ke Backlog'}
@@ -711,7 +711,7 @@ export default function DiscoveryTab({ allItems = [], onAddDiscoveryItem, onUpda
                     type="button"
                     disabled={previewExisting?.status === 'completed'}
                     onClick={() => handleAddOrUpdate(previewRec, previewExisting, 'completed')}
-                    className="px-4 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 disabled:opacity-50 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-success/20 hover:bg-success/35 disabled:opacity-50 text-success border border-success/40 text-xs font-bold transition-colors cursor-pointer"
                   >
                     {previewExisting?.status === 'completed' ? 'Sudah Selesai' : 'Tandai Selesai'}
                   </button>

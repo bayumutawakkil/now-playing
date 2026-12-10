@@ -36,11 +36,11 @@ import { calculateLifestyleMetrics, formatDurationMinutes } from '@/utils/analyt
 const COLORS = ['#E8A849', '#5BB98C', '#D9825B', '#7C9CE5', '#C484D1', '#E06C75', '#64B6AC'];
 
 const HEATMAP_LEVEL_CLASSES = [
-  'bg-[#1D1A17] border-[#2E2924]',
-  'bg-[#E8A849]/20 border-[#E8A849]/30',
-  'bg-[#E8A849]/45 border-[#E8A849]/55',
-  'bg-[#E8A849]/75 border-[#E8A849]',
-  'bg-[#5BB98C] border-[#7BD0A6] shadow-[0_0_8px_rgba(91,185,140,0.4)]',
+  'bg-surface-hover border-border-subtle',
+  'bg-accent/20 border-accent/30',
+  'bg-accent/45 border-accent/55',
+  'bg-accent/75 border-accent',
+  'bg-accent-secondary border-accent-secondary/80 shadow-[0_0_8px_rgba(91,185,140,0.4)]',
 ];
 
 const DEFAULT_DAILY_UNITS_TARGET = 10;
@@ -243,25 +243,25 @@ export default function LifestyleAnalyticsTab({
   };
 
   const statusRows = [
-    { key: 'playing', label: 'Sedang Aktif', count: metrics.statusCounts.playing, barClass: 'bg-indigo-400', textClass: 'text-indigo-300' },
-    { key: 'completed', label: 'Selesai', count: metrics.statusCounts.completed, barClass: 'bg-emerald-400', textClass: 'text-emerald-300' },
-    { key: 'backlog', label: 'Backlog', count: metrics.statusCounts.backlog, barClass: 'bg-amber-400', textClass: 'text-amber-300' },
-    { key: 'dropped', label: 'Dihentikan', count: metrics.statusCounts.dropped, barClass: 'bg-rose-400', textClass: 'text-rose-300' },
+    { key: 'playing', label: 'Sedang Aktif', count: metrics.statusCounts.playing, barClass: 'bg-info', textClass: 'text-info' },
+    { key: 'completed', label: 'Selesai', count: metrics.statusCounts.completed, barClass: 'bg-success', textClass: 'text-success' },
+    { key: 'backlog', label: 'Backlog', count: metrics.statusCounts.backlog, barClass: 'bg-warning', textClass: 'text-warning' },
+    { key: 'dropped', label: 'Dihentikan', count: metrics.statusCounts.dropped, barClass: 'bg-danger', textClass: 'text-danger' },
   ];
 
   const activeDelta = trendMetric === 'minutes' ? metrics.minutesDeltaPercent : metrics.unitsDeltaPercent;
 
   return (
-    <div className="bg-[#171513]/90 backdrop-blur-md border border-[#2E2924] rounded-2xl p-6 md:p-8 shadow-xl w-full space-y-8">
+    <div className="bg-surface/90 backdrop-blur-md border border-border-subtle rounded-2xl p-6 md:p-8 shadow-xl w-full space-y-8">
       {/* Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-[#E8A849]/15 border border-[#E8A849]/35">
-            <Activity className="w-6 h-6 text-[#E8A849]" />
+          <div className="p-2.5 rounded-xl bg-accent/15 border border-accent/35">
+            <Activity className="w-6 h-6 text-accent" />
           </div>
           <div>
-            <h2 className="font-display text-2xl font-bold text-[#F5F1EA]">Lifestyle Analytics</h2>
-            <p className="text-xs text-[#9E9589] mt-0.5">
+            <h2 className="font-display text-2xl font-bold text-text">Lifestyle Analytics</h2>
+            <p className="text-xs text-muted mt-0.5">
               Pantau keseimbangan durasi hiburan, volume literasi, dan konsistensi kebiasaanmu
             </p>
           </div>
@@ -269,7 +269,7 @@ export default function LifestyleAnalyticsTab({
 
         <div className="flex flex-wrap items-center gap-3">
           <div
-            className="inline-flex rounded-xl bg-[#0E0D0C] p-1 border border-[#2E2924]"
+            className="inline-flex rounded-xl bg-canvas p-1 border border-border-subtle"
             role="group"
             aria-label="Pilih rentang waktu"
           >
@@ -280,8 +280,8 @@ export default function LifestyleAnalyticsTab({
                 onClick={() => setRangeDays(days)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   rangeDays === days
-                    ? 'bg-[#E8A849] text-[#141210] shadow-sm'
-                    : 'text-[#9E9589] hover:text-[#F5F1EA]'
+                    ? 'bg-accent text-ink shadow-sm'
+                    : 'text-muted hover:text-text'
                 }`}
               >
                 {days} Hari
@@ -329,8 +329,8 @@ export default function LifestyleAnalyticsTab({
               <span
                 className={`inline-flex items-center gap-0.5 text-xs font-bold px-1.5 py-0.5 rounded-md ${
                   metrics.minutesDeltaPercent > 0
-                    ? 'bg-emerald-500/15 text-emerald-400'
-                    : 'bg-rose-500/15 text-rose-400'
+                    ? 'bg-success/15 text-success'
+                    : 'bg-danger/15 text-danger'
                 }`}
               >
                 {metrics.minutesDeltaPercent > 0 ? (
@@ -382,7 +382,7 @@ export default function LifestyleAnalyticsTab({
       <div className="p-6 bg-gray-800/40 rounded-2xl border border-gray-700/50 relative overflow-hidden">
         <div
           className={`absolute -inset-1 blur-2xl opacity-15 transition-all duration-700 pointer-events-none rounded-2xl ${
-            isQuotaExceeded ? 'bg-rose-500' : isUnitGoalReached ? 'bg-emerald-500' : 'bg-transparent'
+            isQuotaExceeded ? 'bg-danger' : isUnitGoalReached ? 'bg-success' : 'bg-transparent'
           }`}
         />
 
@@ -392,8 +392,8 @@ export default function LifestyleAnalyticsTab({
               <div
                 className={`p-2.5 rounded-xl ${
                   isUnitGoalReached
-                    ? 'bg-emerald-500/20 text-emerald-400'
-                    : 'bg-indigo-500/20 text-indigo-400'
+                    ? 'bg-success/20 text-success'
+                    : 'bg-accent/20 text-accent'
                 }`}
               >
                 <Target className="w-5 h-5" />
@@ -432,7 +432,7 @@ export default function LifestyleAnalyticsTab({
                   max={500}
                   value={draftUnitsTarget}
                   onChange={(e) => setDraftUnitsTarget(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-accent"
                 />
               </div>
               <div>
@@ -447,12 +447,12 @@ export default function LifestyleAnalyticsTab({
                   step={15}
                   value={draftQuotaMinutes}
                   onChange={(e) => setDraftQuotaMinutes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-accent"
                 />
               </div>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-ink text-sm font-semibold transition-colors cursor-pointer"
               >
                 Simpan Target
               </button>
@@ -502,10 +502,10 @@ export default function LifestyleAnalyticsTab({
                 <div
                   className={`text-xl font-black ${
                     isQuotaExceeded
-                      ? 'text-rose-400'
+                      ? 'text-danger'
                       : isQuotaWarning
-                        ? 'text-amber-400'
-                        : 'text-emerald-400'
+                        ? 'text-warning'
+                        : 'text-success'
                   }`}
                 >
                   {formatDurationMinutes(metrics.dailyMinutes)}{' '}
@@ -701,9 +701,9 @@ export default function LifestyleAnalyticsTab({
                         fill={
                           entry[trendMetric] > 0
                             ? trendMetric === 'minutes'
-                              ? '#E8A849'
-                              : '#5BB98C'
-                            : '#2B2621'
+                              ? 'var(--color-accent)'
+                              : 'var(--color-accent-secondary)'
+                            : 'var(--color-elevated)'
                         }
                       />
                     ))}
@@ -828,11 +828,11 @@ export default function LifestyleAnalyticsTab({
             {metrics.insights.map((insight, idx) => {
               const toneClasses =
                 insight.tone === 'positive'
-                  ? 'border-emerald-500/30 bg-emerald-500/5'
+                  ? 'border-success/30 bg-success/5'
                   : insight.tone === 'warning'
-                    ? 'border-amber-500/30 bg-amber-500/5'
+                    ? 'border-warning/30 bg-warning/5'
                     : insight.tone === 'info'
-                      ? 'border-indigo-500/30 bg-indigo-500/5'
+                      ? 'border-info/30 bg-info/5'
                       : 'border-gray-700/50 bg-gray-900/40';
 
               return (
