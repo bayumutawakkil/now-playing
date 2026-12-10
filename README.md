@@ -110,6 +110,7 @@ The `src/app` directory defines application routes by folder structure, includin
 | `npm run build` | Build the application for production |
 | `npm run start` | Start the local production server (after building) |
 | `npm run lint` | Run ESLint across the project |
+| `node scripts/sync-franchises.mjs` | Sync configured franchise catalogs from TMDB into Supabase (server-side) |
 | `npx playwright test` | Execute Playwright end-to-end tests |
 
 The Playwright configuration automatically launches `npm run dev` as its test web server. Note that several test scenarios issue live requests against external metadata APIs.
@@ -122,7 +123,8 @@ All variable names below reflect direct `process.env` references in the codebase
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL for browser and server clients. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anon/public key; data access remains enforced by RLS. |
-| `TMDB_ACCESS_TOKEN_KEY` | For movie & TV search/recommendations | TMDB Bearer token. Also falls back to `VITE_TMDB_API_KEY` or `NEXT_PUBLIC_TMDB_API_KEY`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | For franchise catalog sync | Server-only Supabase service role key used by `scripts/sync-franchises.mjs` to upsert `franchises` and `franchise_entries`. **Never** expose with `NEXT_PUBLIC_`. |
+| `TMDB_ACCESS_TOKEN_KEY` | For movie & TV search/recommendations & franchise sync | TMDB Bearer token. Also falls back to `VITE_TMDB_API_KEY` or `NEXT_PUBLIC_TMDB_API_KEY`. |
 | `RAWG_API` | For game search/recommendations | RAWG API key. Also falls back to `VITE_RAWG_API_KEY` or `NEXT_PUBLIC_RAWG_API_KEY`. |
 | `GOOGLE_BOOK_API` | Optional | Google Books API key; book searches still issue requests without a key if omitted. |
 
@@ -131,6 +133,7 @@ Example `.env.local`:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 TMDB_ACCESS_TOKEN_KEY=your-tmdb-bearer-token
 RAWG_API=your-rawg-api-key
 GOOGLE_BOOK_API=your-google-books-api-key

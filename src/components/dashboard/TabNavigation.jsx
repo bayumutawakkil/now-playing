@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Compass, Activity, Archive, Search, Sparkles } from 'lucide-react';
+import { Compass, Activity, Archive, Search, Sparkles, Clapperboard } from 'lucide-react';
+import { DEFAULT_FRANCHISE_SLUG } from '@/data/franchises';
 
 export default function TabNavigation({ onOpenWrapped }) {
   const pathname = usePathname();
@@ -45,6 +46,17 @@ export default function TabNavigation({ onOpenWrapped }) {
         >
           <Search className="w-4 h-4" />
           Discovery
+        </Link>
+        <Link
+          href={`/dashboard/franchise/${DEFAULT_FRANCHISE_SLUG}`}
+          className={`flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm transition-all duration-300 whitespace-nowrap ${
+            pathname?.startsWith('/dashboard/franchise')
+              ? 'bg-indigo-600 text-white shadow-md'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+          }`}
+        >
+          <Clapperboard className="w-4 h-4" />
+          Franchise
         </Link>
       </div>
 

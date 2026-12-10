@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import { calculateWrappedData, calculateMediaDistribution } from '@/utils/analytics';
@@ -13,7 +13,7 @@ export function useDashboard() {
 
 export function DashboardProvider({ children, showToast, showConfirm }) {
   const router = useRouter();
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const [user, setUser] = useState(null);
   const [items, setItems] = useState([]);
@@ -27,6 +27,13 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
   const [dailyUnits, setDailyUnits] = useState(5);
   const [consumptionVolumeWeekly, setConsumptionVolumeWeekly] = useState([]);
   const [mediaDistribution, setMediaDistribution] = useState([]);
+
+  const updateWrappedData = useCallback((currentItems) => {
+    const wrapped = calculateWrappedData(currentItems);
+    if (wrapped) setWrappedData(wrapped);
+    const distribution = calculateMediaDistribution(currentItems);
+    if (distribution && distribution.length > 0) setMediaDistribution(distribution);
+  }, []);
 
   useEffect(() => {
     const checkUserAndFetch = async () => {
@@ -47,6 +54,7 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
         setItems(enhancedData);
         updateWrappedData(enhancedData);
       }
+      setLoading(false);
 
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
@@ -84,18 +92,10 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
         setDailyUnits(todayUnits);
         setConsumptionVolumeWeekly(chartData.map(({name, units}) => ({name, units})));
       }
-      setLoading(false);
     };
 
     checkUserAndFetch();
-  }, [router, supabase]);
-
-  const updateWrappedData = (currentItems) => {
-    const wrapped = calculateWrappedData(currentItems);
-    if (wrapped) setWrappedData(wrapped);
-    const distribution = calculateMediaDistribution(currentItems);
-    if (distribution && distribution.length > 0) setMediaDistribution(distribution);
-  };
+  }, [router, supabase, updateWrappedData]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -110,47 +110,100 @@ export function DashboardProvider({ children, showToast, showConfirm }) {
     if (showToast) showToast('Media berhasil ditambahkan!', 'success');
   };
 
-  const handleAddDiscoveryItem = async (rec) => {
-    const recExternalId = rec.external_id || rec.id;
-    const isDuplicate = items.some(item => 
-      (item.external_id && item.external_id === String(recExternalId)) || 
-      (!item.external_id && item.title.toLowerCase() === rec.title.toLowerCase() && item.type === rec.type)
-    );
+  const handleAddDiscoveryItem = async (rec, options = {}) => {
+    const {
+      initialStatus = rec?.status || 'playing',
+      redirectTo = '/dashboard',
+    } = options;
+
+    const recExternalId = rec.external_id ?? rec.id;
+    const normalizedExternalId =
+      recExternalId !== null && recExternalId !== undefined ? String(recExternalId).trim() : '';
+
+    const isDuplicate = items.some((item) => {
+      if (item.external_id && normalizedExternalId) {
+        return item.type === rec.type && String(item.external_id).trim() === normalizedExternalId;
+      }
+      return (
+        !item.external_id &&
+        item.type === rec.type &&
+        item.title?.toLowerCase() === rec.title?.toLowerCase()
+      );
+    });
     
     if (isDuplicate) {
       if (showToast) showToast('Media ini sudah ada dalam daftar pelacakan Anda!', 'warning');
-      return;
+      return false;
     }
 
     try {
       const mockGenre = rec.type === 'game' ? 'RPG' : rec.type === 'anime' ? 'Shounen' : 'Action';
-      
-      const { error } = await supabase.from('media_items').insert([{
+      const coverUrl = rec.cover_url || rec.coverUrl || '';
+      const fullPayload = {
         user_id: user.id,
-        external_id: String(recExternalId),
+        external_id: normalizedExternalId,
         title: rec.title,
         type: rec.type,
-        status: 'playing',
+        status: initialStatus,
         progress: '0',
-        rating: 5,
-        cover_url: rec.coverUrl,
+        rating: initialStatus === 'backlog' ? null : 5,
+        cover_url: coverUrl,
         units_completed: 0,
         time_invested: 0,
-        genre: mockGenre
-      }]);
+        genre: mockGenre,
+      };
+      
+      let { error } = await supabase.from('media_items').insert([fullPayload]);
+
+      if (
+        error &&
+        (error.code === 'PGRST204' ||
+          /column .* does not exist|Could not find/i.test(error.message || ''))
+      ) {
+        const minimalPayload = {
+          user_id: user.id,
+          external_id: normalizedExternalId,
+          title: rec.title,
+          type: rec.type,
+          status: initialStatus,
+          progress: '0',
+          cover_url: coverUrl,
+        };
+        ({ error } = await supabase.from('media_items').insert([minimalPayload]));
+      }
 
       if (error) throw error;
       
       const { data } = await supabase.from('media_items').select('*').order('created_at', { ascending: false });
-      const enhancedData = (data || []).map(item => ({ ...item, units_completed: 0, genre: 'Action' }));
+      const fetchedData = (data || []).map((item) => ({
+        ...item,
+        units_completed: item.units_completed || 0,
+        genre: item.genre || (item.type === 'game' ? 'RPG' : item.type === 'anime' ? 'Shounen' : 'Action'),
+      }));
+
+      const existsInFetched =
+        normalizedExternalId &&
+        fetchedData.some(
+          (item) => item.type === rec.type && String(item.external_id || '').trim() === normalizedExternalId
+        );
+
+      const enhancedData =
+        existsInFetched || !normalizedExternalId
+          ? fetchedData
+          : [{ id: `local-${rec.type}-${normalizedExternalId}`, ...fullPayload }, ...fetchedData];
+
       setItems(enhancedData);
       updateWrappedData(enhancedData);
       
       if (showToast) showToast(`"${rec.title}" berhasil ditambahkan ke rak pelacakan Anda!`, 'success');
-      router.push('/dashboard'); // Go back to tracker
+      if (redirectTo) {
+        router.push(redirectTo);
+      }
+      return true;
     } catch (err) {
       console.error('Gagal menambah discovery item:', err);
       if (showToast) showToast('Gagal menambah item: ' + err.message, 'error');
+      return false;
     }
   };
 

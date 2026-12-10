@@ -1,14 +1,15 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Tv2, Mail, Lock, Eye, EyeOff, ArrowLeft } from 'lucide-react';
+import { Suspense, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Tv2, Mail, Lock, Eye, EyeOff, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { createClient } from '@/utils/supabase/client';
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
-  const supabase = createClient();
+  const searchParams = useSearchParams();
+  const supabase = useMemo(() => createClient(), []);
 
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
@@ -25,6 +26,13 @@ export default function LoginPage() {
   const [isShaking, setIsShaking] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const resetSuccessBanner = searchParams.get('reset') === 'success';
+  const callbackErrorBanner =
+    !errorMessage && searchParams.get('error') === 'auth-failed'
+      ? 'Tautan autentikasi tidak valid atau telah kedaluwarsa. Silakan masuk kembali.'
+      : '';
+  const displayedError = errorMessage || callbackErrorBanner;
 
   const handleMouseMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -151,10 +159,18 @@ export default function LoginPage() {
             </p>
           </div>
 
+          {/* Reset Password Success Message */}
+          {resetSuccessBanner && (
+            <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs text-center font-medium animate-fade-in flex items-center justify-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Password berhasil diperbarui! Silakan masuk dengan password baru Anda.</span>
+            </div>
+          )}
+
           {/* Error Message */}
-          {errorMessage && (
+          {displayedError && (
             <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs text-center font-medium animate-fade-in">
-              {errorMessage}
+              {displayedError}
             </div>
           )}
 
@@ -246,16 +262,16 @@ export default function LoginPage() {
                 <label htmlFor="password" className="block text-xs font-semibold text-slate-300 uppercase tracking-wide">
                   Password
                 </label>
-                <a
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    alert('Lupa password tidak diimplementasikan demi kemudahan pengujian.');
-                  }}
+                <Link
+                  href={
+                    email.trim()
+                      ? `/forgot-password?email=${encodeURIComponent(email.trim())}`
+                      : '/forgot-password'
+                  }
                   className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
                 >
                   Lupa password?
-                </a>
+                </Link>
               </div>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -319,5 +335,13 @@ export default function LoginPage() {
         © 2026 NowPlaying. Dilindungi undang-undang.
       </footer>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+      <LoginContent />
+    </Suspense>
   );
 }
